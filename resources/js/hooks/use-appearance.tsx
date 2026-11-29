@@ -29,6 +29,14 @@ const setCookie = (name: string, value: string, days = 365): void => {
     document.cookie = `${name}=${value};path=/;max-age=${maxAge};SameSite=Lax`;
 };
 
+const deleteCookie = (name: string): void => {
+    if (typeof document === 'undefined') {
+        return;
+    }
+
+    document.cookie = `${name}=;path=/;max-age=0;SameSite=Lax`;
+};
+
 const getStoredAppearance = (): Appearance => {
     if (typeof window === 'undefined') {
         return 'system';
@@ -97,11 +105,17 @@ export function useAppearance(): UseAppearanceReturn {
     const updateAppearance = (mode: Appearance): void => {
         currentAppearance = mode;
 
-        // Store in localStorage for client-side persistence...
-        localStorage.setItem('appearance', mode);
+        // System is the default, so choosing it clears the stored choice instead of storing one.
+        if (mode === 'system') {
+            localStorage.removeItem('appearance');
+            deleteCookie('appearance');
+        } else {
+            // Store in localStorage for client-side persistence...
+            localStorage.setItem('appearance', mode);
 
-        // Store in cookie for SSR...
-        setCookie('appearance', mode);
+            // Store in cookie for SSR...
+            setCookie('appearance', mode);
+        }
 
         applyTheme(mode);
         notify();
