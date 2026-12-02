@@ -2,48 +2,46 @@
 
 ## Introduction
 
-This is a fork of Laravel's [React Starter Kit](https://github.com/laravel/react-starter-kit/) that makes opinionated changes considered generally unfit for upstream. It also builds branches to facilitate pulling upstream changes.
+A fork of Laravel's [React Starter Kit](https://github.com/laravel/react-starter-kit/) with opinionated changes that don't belong upstream, plus build branches ready to fork.
 
 ## Getting started
 
-Four branches are maintained:
+| Branch              | Purpose                                                          |
+| ------------------- | ---------------------------------------------------------------- |
+| **main**            | Plus changes, without locale support                             |
+| **main-i18n**       | Plus changes with locale support; merges in **main**             |
+| **main-build**      | Built from **main**: Chisel (all features), Rector, Pint applied |
+| **main-i18n-build** | Built from **main-i18n** the same way                            |
 
-| Branch              | Purpose                                                                       |
-| ------------------- | ----------------------------------------------------------------------------- |
-| **main**            | Source branch for Plus changes without locale support                         |
-| **main-i18n**       | Source branch for Plus changes with locale support (downstream from **main**) |
-| **main-build**      | Generated from **main** — Chisel (all features), Rector, and Pint applied     |
-| **main-i18n-build** | Generated from **main-i18n** when pushed and the workflow completes           |
-
-Pushing to **main** or **main-i18n** regenerates **main-build** or **main-i18n-build** via Actions.
-
-For your own projects, fork either **main-build** or **main-i18n-build**, depending on whether you want locale support (see below). These branches have post-install scripts run (see [Laravel Chisel](https://github.com/laravel/chisel)) and modifications from Rector and Pint already applied.
+Pushing to **main** or **main-i18n** rebuilds its build branch through GitHub Actions. For your own project, fork **main-build** or **main-i18n-build**.
 
 ## Summary of features
 
-- Locale support (**main-i18n** branch exclusive)
-- Set up [essentials](https://github.com/nunomaduro/essentials) and publish `config/essentials.php`
-- Set up Rector and configure based on [nunomaduro/laravel-starter-kit](https://github.com/nunomaduro/laravel-starter-kit/); applied on build branches
-- Set up `pint.json` with defaults from [essentials](https://github.com/nunomaduro/essentials); applied on build branches
-- Add hostname configuration support to `vite.config.ts`
-- Apply `cursor-pointer` class to interactive components that are missing it upstream
-- Apply `bg-background` class to component variants that are missing it upstream
+- Locale support (**main-i18n** only, see below)
+- [essentials](https://github.com/nunomaduro/essentials) installed, with `config/essentials.php` published
+- Rector, configured after [nunomaduro/laravel-starter-kit](https://github.com/nunomaduro/laravel-starter-kit/); applied on build branches
+- `pint.json` with the essentials defaults; applied on build branches
+- `VITE_HOST` sets the hostname for Vite's hot reload
+- `cursor-pointer` on interactive components and `bg-background` on component variants where upstream leaves them out
 - Security hardening (see below)
 
 ## Security hardening
 
-The following changes harden authentication and deployment defaults:
+The app:
 
-- Password changes and resets sign out the user's other sessions (`authenticateSessions()`), and a settings password change regenerates the current session ID
-- Changing the account email requires the current password, notifies the previous address, and sends a verification link to the new one (when email verification is installed)
-- The `appearance` cookie is validated before it reaches the inline script in `app.blade.php`
+- Password changes and resets sign out other sessions, and a password change in settings regenerates the session ID
+- Changing the email requires the current password, notifies the old address and verifies the new one (when email verification is installed)
+- The `appearance` cookie is validated before it reaches the inline script
 - The private `local` disk no longer serves files through signed `/storage` URLs
-- Web pages refuse cross-origin framing (`Content-Security-Policy: frame-ancestors 'self'` and `X-Frame-Options: SAMEORIGIN`), so the app cannot be embedded in another site's iframe
+- Pages refuse cross-origin framing (`frame-ancestors 'self'`, `X-Frame-Options: SAMEORIGIN`)
+- Inertia history is encrypted and cleared on logout and account deletion, so Back can't reveal a signed-out account
+- The account is emailed when a passkey, two-factor authentication or recovery codes change
+
+The tooling:
+
 - Every `.env.*` file except `.env.example` is gitignored
-- Composer holds back package versions published in the last day (`config.policy.cooldown`, Composer 2.11+), so a compromised release is usually pulled before it can be installed
-- Tests fail on any HTTP request or process that is not faked (`Http::preventStrayRequests()`, `Process::preventStrayProcesses()` in `tests/TestCase.php`), so a test cannot reach a real API or run a real command by accident; `Sleep` is faked too
-- Inertia history is encrypted and cleared on logout and account deletion, so nobody can press Back into a signed-out account
-- The account is emailed when a passkey is added or removed, two-factor authentication is turned on or off, or recovery codes are regenerated
+- Composer skips releases less than a day old, giving time for a compromised one to be pulled (Composer 2.11+)
+- Tests fail on any HTTP request or process that isn't faked, and `Sleep` is faked
 
 Some of these change deployment requirements outside the `local` environment:
 
@@ -54,19 +52,14 @@ Some of these change deployment requirements outside the `local` environment:
 
 ## Locale (i18n) support
 
-Since the [React Starter Kit](https://github.com/laravel/react-starter-kit/) was not built with localisation in mind, this feature required a highly invasive refactor of the frontend, and is by no means a "minor" feature. Therefore, it has been given its own branch **main-i18n** that inherits changes from **main**.
+The upstream kit wasn't built for localisation, so this needed a large frontend refactor. It lives on its own branch, **main-i18n**, which merges in **main**.
 
-This implementation uses a **hybrid** approach: the backend follows Laravel's [conventions](https://laravel.com/docs/12.x/localization) and uses PHP language files, while the frontend aims to follow [react-i18next](https://react.i18next.com/) conventions and uses JSON language files. Since the `HandleInertiaRequests.php` middleware can handle translations for the frontend, a new hook, `use-translations.ts`, has been created to facilitate rendering of language strings, and serves as a **lightweight** alternative to react-i18next while maintaining basic conventions.
-
-The `lang` directory has been scaffolded using Laravel's `lang:publish` Artisan command, and is where both PHP and JSON language files are stored. For demonstration purposes, a Japanese `ja` directory has been created alongside the English `en` directory with files for both the frontend and backend. The Japanese translations are **not** audited for accuracy.
-
-A `config/locale.php` file has been created to centralise locale settings, such as supported languages and the default language. Supported languages **implicitly** use the [IETF language tag](https://en.wikipedia.org/wiki/IETF_language_tag) format.
-
-A new component `language-switcher.tsx` has been created to provide a user-facing interface to view and switch languages, accessible from the welcome and dashboard pages.
-
-Preferred locale persistence works using the priority chain: **authenticated user (database) > cookie > browser `Accept-Language` header > app default**. When an authenticated user changes their locale, this is updated in both the database and the new `locale` cookie.
-
-Finally, every user-facing label has been refactored to use `useTranslation()` with the convention `t('lang.key')`, like react-i18next.
+- The backend uses Laravel's [PHP language files](https://laravel.com/docs/13.x/localization) and the frontend uses JSON files. Both live in `lang`, scaffolded with `lang:publish`.
+- `HandleInertiaRequests` passes translations to the frontend, where `useTranslation()` (`resources/js/lib/use-translations.ts`) renders them as `t('lang.key')`: a lightweight stand-in for react-i18next. Every user-facing label uses it.
+- English (`en`) and Japanese (`ja`) are included as examples. The Japanese hasn't been checked for accuracy.
+- `config/locale.php` sets the supported languages (as IETF language tags) and the default.
+- The language switcher (`language-switcher.tsx`) is on the welcome page and in the user menu.
+- The locale is chosen in this order: the signed-in user's saved choice, the `locale` cookie, the browser's `Accept-Language`, the app default. Changing it while signed in updates both the database and the cookie.
 
 ## License
 
