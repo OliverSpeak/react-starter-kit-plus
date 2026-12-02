@@ -40,6 +40,8 @@ The following changes harden authentication and deployment defaults:
 - The private `local` disk no longer serves files through signed `/storage` URLs
 - Web pages refuse cross-origin framing (`Content-Security-Policy: frame-ancestors 'self'` and `X-Frame-Options: SAMEORIGIN`), so the app cannot be embedded in another site's iframe
 - Every `.env.*` file except `.env.example` is gitignored
+- Composer holds back package versions published in the last day (`config.policy.cooldown`, Composer 2.11+), so a compromised release is usually pulled before it can be installed
+- Tests fail on any HTTP request or process that is not faked (`Http::preventStrayRequests()`, `Process::preventStrayProcesses()` in `tests/TestCase.php`), so a test cannot reach a real API or run a real command by accident; `Sleep` is faked too
 - Inertia history is encrypted and cleared on logout and account deletion, so nobody can press Back into a signed-out account
 - The account is emailed when a passkey is added or removed, two-factor authentication is turned on or off, or recovery codes are regenerated
 
