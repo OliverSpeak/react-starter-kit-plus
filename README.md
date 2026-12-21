@@ -43,8 +43,8 @@ The tooling:
 - Composer skips releases less than a day old, giving time for a compromised one to be pulled (Composer 2.11+)
 - Tests fail on any HTTP request or process that isn't faked, and `Sleep` is faked
 - Tests refuse to start unless the database is in-memory or has "test" in its name, so a cached config or an exported `DB_*` variable can't point `RefreshDatabase` at real data
-- A test fails when a route is reachable without signing in, unless it's listed in `RouteAccessTest::PUBLIC_ROUTES`
-- A test fails when a state-changing web route accepts a request without a CSRF token, unless it's listed in `CsrfProtectionTest::$exemptRoutes`
+- A test fails when a route is reachable without signing in, unless it's listed, with the reason, in `RouteAccessTest::PUBLIC_ROUTES`
+- A test fails when a state-changing web route accepts a request without a CSRF token, unless it's listed, with the reason, in `CsrfProtectionTest::$exemptRoutes`
 - On build branches, a test for a disabled Fortify feature fails instead of being skipped
 
 Some of these change deployment requirements outside the `local` environment:
