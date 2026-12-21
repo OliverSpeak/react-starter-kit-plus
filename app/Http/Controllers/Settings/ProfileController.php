@@ -36,7 +36,10 @@ class ProfileController extends Controller
     {
         $previousEmail = $user->email;
 
-        $user->fill($request->safe()->only(['name', 'email']));
+        $user->fill([
+            'name' => $request->validated('name'),
+            'email' => $request->validated('email'),
+        ]);
 
         if ($user->isDirty('email')) {
             $user->email_verified_at = null;

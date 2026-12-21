@@ -54,6 +54,7 @@ abstract class TestCase extends BaseTestCase
     private function ensureTheDatabaseIsDisposable(Application $app): void
     {
         $connection = $app['config']->string('database.default');
+        /** @var array<string, mixed> $config */
         $config = $app['config']->array("database.connections.{$connection}");
 
         if (filled($config['url'] ?? null)) {

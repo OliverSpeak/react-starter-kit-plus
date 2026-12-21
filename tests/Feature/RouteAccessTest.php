@@ -65,7 +65,7 @@ class RouteAccessTest extends TestCase
             $name = explode(':', $name, 2)[0];
             $class = $aliases[$name] ?? $name;
 
-            if (is_a($class, $middleware, true)) {
+            if (is_string($class) && is_a($class, $middleware, true)) {
                 return true;
             }
         }
