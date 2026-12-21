@@ -36,6 +36,7 @@ The app:
 - Pages refuse cross-origin framing (`frame-ancestors 'self'`, `X-Frame-Options: SAMEORIGIN`)
 - Pages send a Content-Security-Policy that only runs scripts from the site or carrying a per-request nonce, plus `Referrer-Policy: same-origin`, `Permissions-Policy`, `nosniff`, `Cross-Origin-Opener-Policy` and, over HTTPS, HSTS
 - Login is limited per address as well as per account, so one address can't try a password across many accounts
+- Registration and reset-link requests are limited per address
 - Inertia history is encrypted and cleared on logout and account deletion, so Back can't reveal a signed-out account
 - The account is emailed when a passkey, two-factor authentication or recovery codes change
 
