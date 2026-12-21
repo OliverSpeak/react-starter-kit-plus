@@ -95,6 +95,10 @@ jobs:
       - name: Run Pint
         run: composer lint
 
+      # Forks start from the installed branch, so check what Chisel, Rector and Pint produced before pushing it.
+      - name: Check installed branch
+        run: composer ci:check
+
       - name: Commit and push installed branch
         env:
           SOURCE_BRANCH: ${{ steps.branches.outputs.source }}
