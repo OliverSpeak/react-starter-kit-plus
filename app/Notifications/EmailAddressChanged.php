@@ -28,7 +28,7 @@ class EmailAddressChanged extends Notification
         return (new MailMessage)
             ->subject(__('Your email address was changed'))
             ->line(__('The email address for your :app account was changed. Account emails, including password reset links, now go to the new address.', [
-                'app' => config('app.name'),
+                'app' => config()->string('app.name'),
             ]))
             ->line(__('If you did not make this change, someone else may have access to your account.'));
     }

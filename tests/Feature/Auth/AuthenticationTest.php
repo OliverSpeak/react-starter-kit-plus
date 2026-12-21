@@ -109,7 +109,7 @@ class AuthenticationTest extends TestCase
     {
         $response = $this->get(route('login'));
 
-        $this->assertTrue($response->getCookie((string) config('session.cookie'), decrypt: false)?->isSecure());
+        $this->assertTrue($response->getCookie(config()->string('session.cookie'), decrypt: false)?->isSecure());
     }
 
     public function test_pages_ask_the_browser_to_encrypt_history()

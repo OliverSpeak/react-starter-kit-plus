@@ -2,14 +2,26 @@
 
 namespace Tests;
 
+use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
+use Illuminate\Support\ConfigurationUrlParser;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Process;
 use Illuminate\Support\Sleep;
 use Laravel\Fortify\Features;
+use RuntimeException;
 
 abstract class TestCase extends BaseTestCase
 {
+    public function createApplication(): Application
+    {
+        $app = parent::createApplication();
+
+        $this->ensureTheDatabaseIsDisposable($app);
+
+        return $app;
+    }
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -21,8 +33,40 @@ abstract class TestCase extends BaseTestCase
 
     protected function skipUnlessFortifyHas(string $feature, ?string $message = null): void
     {
-        if (! Features::enabled($feature)) {
-            $this->markTestSkipped($message ?? "Fortify feature [{$feature}] is not enabled.");
+        if (Features::enabled($feature)) {
+            return;
         }
+
+        // Once Chisel has run, it has deleted the tests for every feature that wasn't chosen.
+        // A test that is still here but disabled would stop guarding the feature without anyone noticing.
+        if (! file_exists(base_path('chisel.php'))) {
+            $this->fail("Fortify feature [{$feature}] is disabled, so this test can't run. Enable it in config/fortify.php, or delete this test if the feature was removed on purpose.");
+        }
+
+        $this->markTestSkipped($message ?? "Fortify feature [{$feature}] is not enabled.");
+    }
+
+    /**
+     * RefreshDatabase wipes whichever database the tests connect to. A cached config
+     * (php artisan config:cache) or an exported DB_* variable overrides phpunit.xml, so
+     * refuse to start unless the database is in memory or named as a test database.
+     */
+    private function ensureTheDatabaseIsDisposable(Application $app): void
+    {
+        $connection = $app['config']->string('database.default');
+        /** @var array<string, mixed> $config */
+        $config = $app['config']->array("database.connections.{$connection}");
+
+        if (filled($config['url'] ?? null)) {
+            $config = (new ConfigurationUrlParser)->parseConfiguration($config);
+        }
+
+        $database = is_string($config['database'] ?? null) ? $config['database'] : '';
+
+        if ($database === ':memory:' || str_contains(mb_strtolower(pathinfo($database, PATHINFO_FILENAME)), 'test')) {
+            return;
+        }
+
+        throw new RuntimeException("Tests refuse to run against the [{$connection}] database [{$database}], because RefreshDatabase would wipe it. Use an in-memory SQLite database or one with \"test\" in its name. If you ran php artisan config:cache, run php artisan config:clear.");
     }
 }

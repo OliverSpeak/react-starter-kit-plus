@@ -20,9 +20,9 @@ class ProfileUpdateRequest extends FormRequest
      */
     public function rules(): array
     {
-        $rules = $this->profileRules($this->user()->id);
+        $rules = $this->profileRules($this->user()?->id);
 
-        if ($this->input('email') !== $this->user()->email) {
+        if ($this->input('email') !== $this->user()?->email) {
             $rules['current_password'] = $this->currentPasswordRules();
         }
 
