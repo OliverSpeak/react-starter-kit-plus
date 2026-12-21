@@ -15,8 +15,10 @@ class CsrfProtectionTest extends TestCase
      * State-changing web routes that may be called without a CSRF token, such as webhooks.
      *
      * Add a route here (by name, or URI when unnamed) only together with its preventRequestForgery(except: ...) entry.
+     *
+     * @var list<string>
      */
-    private const array EXEMPT_ROUTES = [];
+    private static array $exemptRoutes = [];
 
     protected function setUp(): void
     {
@@ -43,7 +45,7 @@ class CsrfProtectionTest extends TestCase
     {
         $unprotected = collect(RouteFacade::getRoutes()->getRoutes())
             ->filter(fn (Route $route): bool => in_array('web', $route->gatherMiddleware(), true))
-            ->reject(fn (Route $route): bool => in_array($route->getName() ?? $route->uri(), self::EXEMPT_ROUTES, true))
+            ->reject(fn (Route $route): bool => in_array($route->getName() ?? $route->uri(), self::$exemptRoutes, true))
             ->flatMap(fn (Route $route): array => collect($route->methods())
                 ->diff(['GET', 'HEAD', 'OPTIONS'])
                 ->map(fn (string $method): string => "{$method} /".preg_replace('/\{[^}]+\}/', '1', $route->uri()))
@@ -52,6 +54,6 @@ class CsrfProtectionTest extends TestCase
             ->values()
             ->all();
 
-        $this->assertSame([], $unprotected, 'These requests were accepted without a CSRF token. Remove them from preventRequestForgery(except: ...), or list them in CsrfProtectionTest::EXEMPT_ROUTES if that is intended.');
+        $this->assertSame([], $unprotected, 'These requests were accepted without a CSRF token. Remove them from preventRequestForgery(except: ...), or list them in CsrfProtectionTest::$exemptRoutes if that is intended.');
     }
 }
