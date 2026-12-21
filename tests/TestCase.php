@@ -60,7 +60,7 @@ abstract class TestCase extends BaseTestCase
             $config = (new ConfigurationUrlParser)->parseConfiguration($config);
         }
 
-        $database = (string) ($config['database'] ?? '');
+        $database = is_string($config['database'] ?? null) ? $config['database'] : '';
 
         if ($database === ':memory:' || str_contains(mb_strtolower(pathinfo($database, PATHINFO_FILENAME)), 'test')) {
             return;

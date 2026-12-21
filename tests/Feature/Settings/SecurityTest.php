@@ -112,7 +112,7 @@ class SecurityTest extends TestCase
 
     public function test_password_update_moves_the_current_session_to_a_new_id_and_signs_out_the_old_id()
     {
-        $sessionCookie = (string) config('session.cookie');
+        $sessionCookie = config()->string('session.cookie');
         $user = User::factory()->create();
         $this->actingAs($user)->get(route('profile.edit'))->assertOk();
         $sessionIdBeforeChange = session()->getId();

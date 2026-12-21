@@ -12,4 +12,4 @@ parameters:
         - routes/
         - tests/
 
-    level: 8
+    level: 9
