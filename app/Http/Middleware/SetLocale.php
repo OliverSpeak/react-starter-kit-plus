@@ -34,7 +34,7 @@ final class SetLocale
         $user = $request->user();
         if ($user && array_key_exists('locale', $user->getAttributes())) {
             $userLocale = $user->getAttributeValue('locale');
-            if ($userLocale && $this->isSupportedLocale($userLocale)) {
+            if (is_string($userLocale) && $this->isSupportedLocale($userLocale)) {
                 return $userLocale;
             }
         }

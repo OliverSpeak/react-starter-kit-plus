@@ -19,6 +19,8 @@ class RouteAccessTest extends TestCase
      */
     private const array PUBLIC_ROUTES = [
         'home',
+        // Guests choose a language too.
+        'locale.update',
         'up',
         /* @chisel-passkeys */
         'well-known.passkeys',

@@ -15,7 +15,7 @@ final class LocaleController extends Controller
     public function update(Request $request): RedirectResponse
     {
         $validated = $request->validate([
-            'locale' => ['required', 'string', 'in:'.implode(',', array_keys(config('locale.supported', [])))],
+            'locale' => ['required', 'string', 'in:'.implode(',', array_keys(config()->array('locale.supported', [])))],
         ]);
 
         // Save to user record if authenticated

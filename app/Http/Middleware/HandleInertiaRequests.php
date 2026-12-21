@@ -55,7 +55,7 @@ final class HandleInertiaRequests extends Middleware
     /**
      * Load translation files for the given locale.
      *
-     * @return array<string, mixed>
+     * @return array<mixed>
      */
     private function loadTranslations(string $locale): array
     {

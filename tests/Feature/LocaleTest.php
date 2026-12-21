@@ -16,13 +16,13 @@ class LocaleTest extends TestCase
 
     public function test_app_locales_limits_the_supported_locales_and_always_keeps_the_default()
     {
-        $this->assertSame(['en', 'ja'], array_keys($this->localeConfig()['supported']));
+        $this->assertSame(['en', 'ja'], $this->supportedLocales());
 
         $_SERVER['APP_LOCALES'] = 'en';
-        $this->assertSame(['en'], array_keys($this->localeConfig()['supported']));
+        $this->assertSame(['en'], $this->supportedLocales());
 
         $_SERVER['APP_LOCALES'] = 'ja';
-        $this->assertSame(['en', 'ja'], array_keys($this->localeConfig()['supported']));
+        $this->assertSame(['en', 'ja'], $this->supportedLocales());
     }
 
     public function test_the_browser_language_is_used_when_it_is_supported()
@@ -50,10 +50,18 @@ class LocaleTest extends TestCase
     }
 
     /**
-     * @return array<string, mixed>
+     * Read config/locale.php afresh, so it sees the current APP_LOCALES.
+     *
+     * @return list<int|string>
      */
-    private function localeConfig(): array
+    private function supportedLocales(): array
     {
-        return require config_path('locale.php');
+        $config = require config_path('locale.php');
+        $this->assertIsArray($config);
+
+        $supported = $config['supported'] ?? null;
+        $this->assertIsArray($supported);
+
+        return array_keys($supported);
     }
 }
