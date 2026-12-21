@@ -69,6 +69,12 @@
         "refactor:check": [
             "rector process --dry-run"
         ],
+        "fix": [
+            "@php -r \"if (file_exists('chisel.php')) { fwrite(STDERR, 'This is a source branch: Rector and Pint only run on the build branches. See AGENTS.md.'.PHP_EOL); exit(1); }\"",
+            "@refactor",
+            "@lint"
+        ],
+        "build:check": ["Composer\\Config::disableProcessTimeout", "bash scripts/build-check.sh"],
         "ci:check": [
             "Composer\\Config::disableProcessTimeout",
             "npm run check",
@@ -76,7 +82,7 @@
             "@test"
         ],
         "types:check": [
-            "phpstan analyse"
+            "phpstan analyse --memory-limit=1G"
         ],
         "test": [
             "@php artisan config:clear --ansi",

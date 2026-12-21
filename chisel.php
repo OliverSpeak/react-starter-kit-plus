@@ -306,7 +306,9 @@ return Chisel::script(__DIR__)
     )
     ->apply(function (Chisel $c): void {
         $c->file('composer.json')
-            ->removeLinesContaining('"@php artisan install:features --ansi"');
+            ->removeLinesContaining('"@php artisan install:features --ansi"')
+            ->removeLinesContaining('"build:check":')
+            ->removeLinesContaining("file_exists('chisel.php')");
 
         chiselRun(['composer', 'lint'], 'Composer Lint');
         // Use the same PHP executable as Artisan when Windows has multiple installations on PATH.
@@ -320,5 +322,8 @@ return Chisel::script(__DIR__)
             'app/Console/Commands/InstallFeaturesCommand.php',
             'chisel.php',
             'chisel-paths.php',
+            // Source-repo tooling: the build check and the notes on how main, main-i18n and the build branches fit together.
+            'scripts/build-check.sh',
+            'AGENTS.md',
         )->delete();
     });
