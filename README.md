@@ -34,6 +34,7 @@ The app:
 - The `appearance` cookie is validated before it reaches the inline script
 - The private `local` disk no longer serves files through signed `/storage` URLs
 - Pages refuse cross-origin framing (`frame-ancestors 'self'`, `X-Frame-Options: SAMEORIGIN`)
+- Pages send a Content-Security-Policy that only runs scripts from the site or carrying a per-request nonce, plus `Referrer-Policy: same-origin`, `Permissions-Policy`, `nosniff`, `Cross-Origin-Opener-Policy` and, over HTTPS, HSTS
 - Inertia history is encrypted and cleared on logout and account deletion, so Back can't reveal a signed-out account
 - The account is emailed when a passkey, two-factor authentication or recovery codes change
 
@@ -50,6 +51,8 @@ The tooling:
 Some of these change deployment requirements outside the `local` environment:
 
 - **Trusted hosts:** `trustHosts()` is enabled, so requests for any host other than the `APP_URL` host (or its subdomains) receive a 400. Make sure `APP_URL` matches the domain users visit.
+- **HSTS:** HTTPS responses outside `local` send `Strict-Transport-Security` for two years, subdomains included (without `preload`). Once a browser has seen it, that host and its subdomains only load over HTTPS.
+- **Content-Security-Policy:** an inline `<script>` in a Blade view needs `nonce="{{ Vite::cspNonce() }}"`, and assets from another origin need adding to `SetSecurityHeaders`, or the browser blocks them.
 - **Secure session cookie:** `SESSION_SECURE_COOKIE` defaults to `true`. Serve the app over HTTPS, or set it to `false` explicitly.
 - **History encryption:** needs a secure context (HTTPS or `localhost`). If you serve the app over plain HTTP from another host, set `INERTIA_ENCRYPT_HISTORY=false`.
 - **Trusted proxies:** behind a load balancer or reverse proxy other than Laravel Cloud, Forge or Vapor, set `TRUSTED_PROXIES` (comma-separated IPs/CIDRs, or `*`) so client IPs and rate limits are correct.

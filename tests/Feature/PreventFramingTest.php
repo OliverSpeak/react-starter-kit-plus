@@ -16,7 +16,7 @@ class PreventFramingTest extends TestCase
 
         $response->assertOk();
         $response->assertHeader('X-Frame-Options', 'SAMEORIGIN');
-        $response->assertHeader('Content-Security-Policy', "frame-ancestors 'self'");
+        $this->assertStringContainsString("frame-ancestors 'self'", (string) $response->headers->get('Content-Security-Policy'));
     }
 
     public function test_authenticated_pages_refuse_cross_origin_framing()
@@ -25,6 +25,6 @@ class PreventFramingTest extends TestCase
 
         $response->assertOk();
         $response->assertHeader('X-Frame-Options', 'SAMEORIGIN');
-        $response->assertHeader('Content-Security-Policy', "frame-ancestors 'self'");
+        $this->assertStringContainsString("frame-ancestors 'self'", (string) $response->headers->get('Content-Security-Policy'));
     }
 }
