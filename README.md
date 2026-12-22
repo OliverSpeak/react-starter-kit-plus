@@ -55,7 +55,7 @@ The tooling:
 Some of these change deployment requirements outside the `local` environment:
 
 - **Trusted hosts:** `trustHosts()` is enabled, so requests for any host other than the `APP_URL` host (or its subdomains) receive a 400. Make sure `APP_URL` matches the domain users visit.
-- **HSTS:** HTTPS responses outside `local` send `Strict-Transport-Security` for two years, subdomains included (without `preload`). Once a browser has seen it, that host and its subdomains only load over HTTPS.
+- **HSTS:** HTTPS pages outside `local` send `Strict-Transport-Security` for two years, subdomains included (without `preload`). Once a browser has seen it, that host and its subdomains only load over HTTPS.
 - **Content-Security-Policy:** an inline `<script>` in a Blade view needs `nonce="{{ Vite::cspNonce() }}"`, and assets from another origin need adding to `SetSecurityHeaders`, or the browser blocks them.
 - **Popups and payments:** `Cross-Origin-Opener-Policy: same-origin` breaks sign-in flows that open a popup (such as some OAuth providers), and `Permissions-Policy` turns off browser features including `payment` (the Payment Request API behind Apple Pay and Google Pay buttons). Relax them in `SetSecurityHeaders` if you need either.
 - **Secure session cookie:** `SESSION_SECURE_COOKIE` defaults to `true`. Serve the app over HTTPS, or set it to `false` explicitly.
