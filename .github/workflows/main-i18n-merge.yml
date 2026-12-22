@@ -57,6 +57,9 @@ jobs:
 
       - name: Setup Application
         run: composer setup
+        env:
+          # Advisories are for the audit step in tests.yml to report; this job only checks the merge.
+          COMPOSER_POLICY_ADVISORIES_BLOCK: '0'
 
       # Checked as the main-i18n build branch would be (see installed-branches.yml).
       - name: Install every feature, then apply Rector and Pint
