@@ -57,5 +57,5 @@ Either way:
 - **Every route needs sign-in** (the `auth` middleware, or `guest` for sign-in pages) unless it's in `RouteAccessTest::PUBLIC_ROUTES`, with the reason it's public.
 - **Every state-changing web route needs a CSRF token** unless it's in `CsrfProtectionTest::$exemptRoutes`, with the reason, alongside its `preventRequestForgery(except: ...)` entry.
 - Adding to either list is a decision for a person, not a way to make a test pass. If a new route fails one of these tests and you weren't told it should be public or exempt, add the middleware or ask.
-- Tests refuse to start unless the database is in memory or has "test" in its name. If they refuse, run `php artisan config:clear` and check for exported `DB_*` variables. Don't loosen the guard.
+- Tests refuse to start unless the database is in memory or has "test" as a separate word in its name (`app_test`, not `latest`). If they refuse, run `php artisan config:clear` and check for exported `DB_*` variables. Don't loosen the guard.
 - HTTP requests and processes must be faked in tests, and `Sleep` is always faked.
