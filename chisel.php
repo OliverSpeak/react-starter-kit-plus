@@ -328,4 +328,7 @@ return Chisel::script(__DIR__)
             'scripts/build-check.sh',
             'AGENTS.md',
         )->delete();
+
+        // Nothing uses Chisel once it has run, so forks don't need to install it.
+        $c->file('composer.json')->removeLinesContaining('"laravel/chisel":');
     });
