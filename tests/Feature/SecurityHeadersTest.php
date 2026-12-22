@@ -25,7 +25,6 @@ class SecurityHeadersTest extends TestCase
         $this->assertStringContainsString("object-src 'none'", $policy);
         $this->assertStringContainsString("base-uri 'self'", $policy);
         $this->assertStringContainsString("frame-ancestors 'self'", $policy);
-        $this->assertStringContainsString('upgrade-insecure-requests', $policy);
     }
 
     public function test_each_request_gets_a_fresh_nonce()
@@ -46,15 +45,20 @@ class SecurityHeadersTest extends TestCase
         $this->assertStringContainsString('camera=()', (string) $response->headers->get('Permissions-Policy'));
     }
 
-    public function test_https_requests_outside_local_get_hsts()
+    public function test_https_requests_outside_local_stay_on_https()
     {
-        $this->get('https://localhost/login')
-            ->assertHeader('Strict-Transport-Security', 'max-age=63072000; includeSubDomains');
+        $response = $this->get('https://localhost/login');
+
+        $response->assertHeader('Strict-Transport-Security', 'max-age=63072000; includeSubDomains');
+        $this->assertStringContainsString('upgrade-insecure-requests', (string) $response->headers->get('Content-Security-Policy'));
     }
 
-    public function test_plain_http_requests_get_no_hsts()
+    public function test_plain_http_requests_are_not_sent_to_https()
     {
-        $this->get(route('login'))->assertHeaderMissing('Strict-Transport-Security');
+        $response = $this->get('http://localhost/login');
+
+        $response->assertHeaderMissing('Strict-Transport-Security');
+        $this->assertStringNotContainsString('upgrade-insecure-requests', (string) $response->headers->get('Content-Security-Policy'));
     }
 
     public function test_a_policy_set_by_the_response_is_kept()

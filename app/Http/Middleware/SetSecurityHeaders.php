@@ -13,7 +13,8 @@ use Symfony\Component\HttpFoundation\Response;
  *
  * Scripts run only from this origin or with the per-request nonce that Vite and the layout put on their tags, so
  * injected markup cannot execute. Styles still allow inline because React sets style attributes. Referrers never
- * leave the site, so outbound links do not reveal which page a user came from. HSTS is sent on HTTPS outside local.
+ * leave the site, so outbound links do not reveal which page a user came from. HSTS and upgrade-insecure-requests are
+ * sent on HTTPS outside local; over plain HTTP the upgrade would point every asset at an HTTPS server that isn't there.
  * While Vite's dev server is running, its origin is allowed too. Laravel's debug error page uses inline scripts, so a
  * rendered exception keeps only frame-ancestors while debug is on.
  *
@@ -35,6 +36,7 @@ class SetSecurityHeaders
     public function handle(Request $request, Closure $next): Response
     {
         $nonce = Vite::useCspNonce();
+        $enforceHttps = $request->isSecure() && ! app()->environment('local');
 
         $response = $next($request);
 
@@ -43,7 +45,7 @@ class SetSecurityHeaders
         $response->headers->set('Permissions-Policy', self::PERMISSIONS_POLICY);
         $response->headers->set('Cross-Origin-Opener-Policy', 'same-origin');
 
-        if ($request->isSecure() && ! app()->environment('local')) {
+        if ($enforceHttps) {
             $response->headers->set('Strict-Transport-Security', self::STRICT_TRANSPORT_SECURITY);
         }
 
@@ -54,7 +56,7 @@ class SetSecurityHeaders
 
             $response->headers->set(
                 'Content-Security-Policy',
-                $isDebugErrorPage ? "frame-ancestors 'self'" : $this->contentSecurityPolicy($nonce),
+                $isDebugErrorPage ? "frame-ancestors 'self'" : $this->contentSecurityPolicy($nonce, $enforceHttps),
             );
         }
 
@@ -64,7 +66,7 @@ class SetSecurityHeaders
     /**
      * Build the Content-Security-Policy for a page rendered with the given nonce.
      */
-    private function contentSecurityPolicy(string $nonce): string
+    private function contentSecurityPolicy(string $nonce, bool $upgradeInsecureRequests): string
     {
         $devServer = $this->viteDevServerSources();
 
@@ -87,7 +89,7 @@ class SetSecurityHeaders
             $directives,
         ));
 
-        return app()->environment('local') ? $policy : $policy.'; upgrade-insecure-requests';
+        return $upgradeInsecureRequests ? $policy.'; upgrade-insecure-requests' : $policy;
     }
 
     /**
