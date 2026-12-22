@@ -176,6 +176,7 @@ return Chisel::script(__DIR__)
                 'app/Http/Controllers/Settings/SecurityController.php',
                 'app/Listeners/SendSecuritySettingsChangedNotification.php',
                 'tests/Feature/SecuritySettingsNotificationTest.php',
+                'tests/Feature/Settings/SecurityTest.php',
             )->removeSectionMarkers('2fa');
         },
         else: function (Chisel $c) use ($paths) {
@@ -194,6 +195,7 @@ return Chisel::script(__DIR__)
                 $paths['auth_types'],
                 'app/Listeners/SendSecuritySettingsChangedNotification.php',
                 'tests/Feature/SecuritySettingsNotificationTest.php',
+                'tests/Feature/Settings/SecurityTest.php',
             )->removeSection('2fa');
 
             if ($paths['two_factor_otp_package'] !== null) {
