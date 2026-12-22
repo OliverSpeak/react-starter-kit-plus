@@ -36,7 +36,7 @@ The app:
 - Pages refuse cross-origin framing (`frame-ancestors 'self'`, `X-Frame-Options: SAMEORIGIN`)
 - Pages send a Content-Security-Policy that only runs scripts from the site or carrying a per-request nonce, plus `Referrer-Policy: same-origin`, `Permissions-Policy`, `nosniff`, `Cross-Origin-Opener-Policy` and, over HTTPS, HSTS
 - Login is limited per address as well as per account, so one address can't try a password across many accounts
-- Registration and reset-link requests are limited per address
+- Registration and reset-link requests are limited per address. Mistakes on the registration form don't count towards the hourly limit on new accounts
 - Sessions are encrypted by default
 - Inertia history is encrypted and cleared on logout and account deletion, so Back can't reveal a signed-out account
 - The account is emailed when a passkey, two-factor authentication or recovery codes change
@@ -59,7 +59,7 @@ Some of these change deployment requirements outside the `local` environment:
 - **Popups and payments:** `Cross-Origin-Opener-Policy: same-origin` breaks sign-in flows that open a popup (such as some OAuth providers), and `Permissions-Policy` turns off browser features including `payment` (the Payment Request API behind Apple Pay and Google Pay buttons). Relax them in `SetSecurityHeaders` if you need either.
 - **Secure session cookie:** `SESSION_SECURE_COOKIE` defaults to `true`. Serve the app over HTTPS, or set it to `false` explicitly.
 - **History encryption:** needs a secure context (HTTPS or `localhost`). If you serve the app over plain HTTP from another host, set `INERTIA_ENCRYPT_HISTORY=false`.
-- **Trusted proxies:** behind a load balancer or reverse proxy other than Laravel Cloud, Forge or Vapor, set `TRUSTED_PROXIES` (comma-separated IPs/CIDRs, or `*`) so client IPs and rate limits are correct. Without it, every user appears to come from the proxy's address, and the per-address login limit (20 a minute) then applies to the whole site.
+- **Trusted proxies:** behind a load balancer or reverse proxy other than Laravel Cloud, Forge or Vapor, set `TRUSTED_PROXIES` (comma-separated IPs/CIDRs, or `*`) so client IPs and rate limits are correct. Without it, every user appears to come from the proxy's address, and the per-address limits then apply to the whole site: 20 logins a minute, 10 new accounts an hour and 5 reset links a minute.
 
 ## Locale (i18n) support
 

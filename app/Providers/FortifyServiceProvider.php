@@ -10,6 +10,7 @@ use App\Actions\Fortify\ResetUserPassword;
 use App\Http\Responses\LogoutResponse;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
@@ -115,7 +116,11 @@ class FortifyServiceProvider extends ServiceProvider
 
         /* @chisel-registration */
         RateLimiter::for('register', function (Request $request) {
-            return Limit::perHour(10)->by($request->ip());
+            return [
+                Limit::perMinute(10)->by('attempts|'.$request->ip()),
+                // Registering signs the visitor in, so this counts accounts created and not mistakes on the form.
+                Limit::perHour(10)->by($request->ip())->after(fn () => Auth::check()),
+            ];
         });
         /* @end-chisel-registration */
 
