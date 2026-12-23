@@ -30,6 +30,7 @@ Pushing to **main** or **main-i18n** rebuilds its build branch through GitHub Ac
 
 The app:
 
+- In production, new passwords need at least 15 characters and can't appear in a known leak. There are no rules about capitals, numbers or symbols, so passphrases work
 - Password changes and resets sign out other sessions, and a password change in settings regenerates the session ID
 - Changing the email requires the current password, notifies the old address and verifies the new one (when email verification is installed)
 - The `appearance` cookie is validated before it reaches the inline script
