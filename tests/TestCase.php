@@ -10,9 +10,15 @@ use Illuminate\Support\ConfigurationUrlParser;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Process;
 use Illuminate\Support\Sleep;
+use Illuminate\Testing\PendingCommand;
 use Laravel\Fortify\Features;
 use RuntimeException;
 
+/**
+ * Laravel says artisan() may return an exit code instead, so PHPStan would reject every chained expectation.
+ *
+ * @method PendingCommand artisan(string $command, array<string, mixed> $parameters = [])
+ */
 abstract class TestCase extends BaseTestCase
 {
     protected function setUp(): void
