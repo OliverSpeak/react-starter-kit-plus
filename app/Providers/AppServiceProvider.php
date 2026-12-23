@@ -47,13 +47,10 @@ class AppServiceProvider extends ServiceProvider
             app()->isProduction(),
         );
 
+        // Rules about which characters to use reject strong passphrases but accept "Password123!",
+        // so ask for length and check known leaks instead, as NIST SP 800-63B does.
         Password::defaults(fn (): ?Password => app()->isProduction()
-            ? Password::min(12)
-                ->mixedCase()
-                ->letters()
-                ->numbers()
-                ->symbols()
-                ->uncompromised()
+            ? Password::min(15)->uncompromised()
             : null,
         );
     }
