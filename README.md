@@ -37,6 +37,7 @@ The app:
 - Pages refuse cross-origin framing (`frame-ancestors 'self'`, `X-Frame-Options: SAMEORIGIN`)
 - Pages send a Content-Security-Policy that only runs scripts from the site or carrying a per-request nonce, plus `Referrer-Policy: same-origin`, `Permissions-Policy`, `nosniff`, `Cross-Origin-Opener-Policy` and, over HTTPS, HSTS
 - Login is limited per address as well as per account, so one address can't try a password across many accounts
+- Every form that asks for the current password shares one limit of 6 tries a minute per user, so an unlocked session can't be used to guess it. Add `throttle:current-password` to any new one
 - Registration and reset-link requests are limited per address. Mistakes on the registration form don't count towards the hourly limit on new accounts
 - Sessions are encrypted by default
 - Inertia history is encrypted and cleared on logout and account deletion, so Back can't reveal a signed-out account

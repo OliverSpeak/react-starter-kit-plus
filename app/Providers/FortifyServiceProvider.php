@@ -123,6 +123,13 @@ class FortifyServiceProvider extends ServiceProvider
         });
         /* @end-chisel-registration */
 
+        // Shared by every form that checks the signed-in user's password, so guesses can't be spread across them.
+        RateLimiter::for('current-password', function (Request $request) {
+            return $request->anyFilled(['current_password', 'password'])
+                ? Limit::perMinute(6)->by($request->user()?->getAuthIdentifier())
+                : Limit::none();
+        });
+
         RateLimiter::for('password-reset-link', function (Request $request) {
             return Limit::perMinute(5)->by($request->ip());
         });
