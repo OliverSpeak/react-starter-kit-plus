@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use Inertia\Support\Header;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
@@ -47,6 +48,32 @@ class LocaleTest extends TestCase
 
         $this->put(route('locale.update'), ['locale' => 'ja'])
             ->assertSessionHasErrors('locale');
+    }
+
+    public function test_translations_are_sent_once_and_again_when_the_language_changes()
+    {
+        $page = $this->withUnencryptedCookie('locale', 'en')
+            ->get(route('home'))
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('translations.common.save', 'Save'))
+            ->inertiaPage();
+
+        $visit = array_filter([
+            Header::INERTIA => 'true',
+            Header::VERSION => $page['version'],
+            Header::EXCEPT_ONCE_PROPS => 'translations:en',
+        ]);
+
+        $this->get(route('home'), $visit)
+            ->assertOk()
+            ->assertJsonMissingPath('props.translations')
+            ->assertJsonPath('onceProps.translations:en.prop', 'translations');
+
+        $this->withUnencryptedCookie('locale', 'ja')
+            ->get(route('home'), $visit)
+            ->assertOk()
+            ->assertJsonPath('props.translations.common.save', '保存')
+            ->assertJsonPath('onceProps.translations:ja.prop', 'translations');
     }
 
     /**

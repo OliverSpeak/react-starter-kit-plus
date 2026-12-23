@@ -69,6 +69,7 @@ The upstream kit wasn't built for localisation, so this needed a large frontend 
 
 - The backend uses Laravel's [PHP language files](https://laravel.com/docs/13.x/localization) and the frontend uses JSON files. Both live in `lang`, scaffolded with `lang:publish`.
 - `HandleInertiaRequests` passes translations to the frontend, where `useTranslation()` (`resources/js/lib/use-translations.ts`) renders them as `t('lang.key')`: a lightweight stand-in for react-i18next. Every user-facing label uses it.
+- Translations are sent once per language and then kept by the browser between visits. After a deploy that only changes translation text, tabs that are already open show the old text until they are reloaded.
 - English (`en`) and Japanese (`ja`) are included as examples. The Japanese hasn't been checked for accuracy.
 - `config/locale.php` sets the supported languages (as IETF language tags) and the default.
 - Set `APP_LOCALES` to a comma-separated list (e.g. `APP_LOCALES=en`) to offer only some languages. The default is always included. With one language, the switcher hides and every request uses that language.
