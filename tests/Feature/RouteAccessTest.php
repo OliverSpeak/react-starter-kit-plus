@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Tests\Feature;
 
 use Illuminate\Auth\Middleware\Authenticate;
@@ -9,7 +11,7 @@ use Illuminate\Routing\Route;
 use Illuminate\Support\Facades\Route as RouteFacade;
 use Tests\TestCase;
 
-class RouteAccessTest extends TestCase
+final class RouteAccessTest extends TestCase
 {
     /**
      * Routes anyone can reach without signing in, by name (or URI when unnamed), with why each one is public.
@@ -21,21 +23,19 @@ class RouteAccessTest extends TestCase
         'home' => 'The welcome page, shown before signing in.',
         'locale.update' => 'The language switch, since guests choose a language too.',
         'up' => 'The health check, called by load balancers and uptime monitors.',
-        /* @chisel-passkeys */
         'well-known.passkeys' => 'Passkey endpoint discovery, read by browsers and password managers.',
-        /* @end-chisel-passkeys */
     ];
 
-    public function test_every_route_requires_sign_in_unless_it_is_listed_as_public()
+    public function test_every_route_requires_sign_in_unless_it_is_listed_as_public(): void
     {
         $this->assertSame([], $this->unlistedPublicRoutes(), 'These routes are reachable without signing in. Add the auth middleware, or, if a person has decided they are meant to be public, list them in RouteAccessTest::PUBLIC_ROUTES with the reason.');
     }
 
-    public function test_a_route_that_opts_out_of_its_groups_auth_middleware_counts_as_public()
+    public function test_a_route_that_opts_out_of_its_groups_auth_middleware_counts_as_public(): void
     {
-        RouteFacade::middleware('auth')->group(function () {
-            RouteFacade::get('/_route-access-test/protected', fn () => 'ok');
-            RouteFacade::get('/_route-access-test/opted-out', fn () => 'ok')->withoutMiddleware('auth');
+        RouteFacade::middleware('auth')->group(function (): void {
+            RouteFacade::get('/_route-access-test/protected', fn (): string => 'ok');
+            RouteFacade::get('/_route-access-test/opted-out', fn (): string => 'ok')->withoutMiddleware('auth');
         });
 
         $public = $this->unlistedPublicRoutes();
@@ -44,7 +44,7 @@ class RouteAccessTest extends TestCase
         $this->assertNotContains('_route-access-test/protected', $public);
     }
 
-    public function test_every_listed_public_route_exists()
+    public function test_every_listed_public_route_exists(): void
     {
         $routes = collect(RouteFacade::getRoutes()->getRoutes())->map($this->identify(...));
 

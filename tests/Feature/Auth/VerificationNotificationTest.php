@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Tests\Feature\Auth;
 
 use App\Models\User;
@@ -9,7 +11,7 @@ use Illuminate\Support\Facades\Notification;
 use Laravel\Fortify\Features;
 use Tests\TestCase;
 
-class VerificationNotificationTest extends TestCase
+final class VerificationNotificationTest extends TestCase
 {
     use RefreshDatabase;
 
@@ -45,7 +47,8 @@ class VerificationNotificationTest extends TestCase
 
         Notification::assertNothingSent();
     }
-    public function test_verification_emails_do_not_use_up_password_guesses()
+
+    public function test_verification_emails_do_not_use_up_password_guesses(): void
     {
         Notification::fake();
         $this->actingAs(User::factory()->unverified()->create());

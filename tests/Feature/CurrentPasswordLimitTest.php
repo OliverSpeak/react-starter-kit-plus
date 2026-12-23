@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Tests\Feature;
 
 use App\Models\User;
@@ -7,7 +9,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
-class CurrentPasswordLimitTest extends TestCase
+final class CurrentPasswordLimitTest extends TestCase
 {
     use RefreshDatabase;
 
@@ -30,7 +32,7 @@ class CurrentPasswordLimitTest extends TestCase
      * @param  array<string, string>  $fields
      */
     #[DataProvider('formsThatCheckThePassword')]
-    public function test_password_guesses_are_limited(string $method, string $route, array $fields, string $passwordField)
+    public function test_password_guesses_are_limited(string $method, string $route, array $fields, string $passwordField): void
     {
         $this->actingAs(User::factory()->create());
 
@@ -42,7 +44,7 @@ class CurrentPasswordLimitTest extends TestCase
         $this->call($method, route($route), [...$fields, $passwordField => 'password'])->assertTooManyRequests();
     }
 
-    public function test_the_forms_share_one_limit()
+    public function test_the_forms_share_one_limit(): void
     {
         $this->actingAs(User::factory()->create());
         $forms = array_values(self::formsThatCheckThePassword());
@@ -59,7 +61,7 @@ class CurrentPasswordLimitTest extends TestCase
         }
     }
 
-    public function test_changing_only_the_name_is_not_limited()
+    public function test_changing_only_the_name_is_not_limited(): void
     {
         $user = User::factory()->create();
         $this->actingAs($user);

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Tests;
 
 use Illuminate\Foundation\Application;
@@ -13,7 +15,16 @@ use RuntimeException;
 
 abstract class TestCase extends BaseTestCase
 {
-    public function createApplication(): Application
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        Http::preventStrayRequests();
+        Process::preventStrayProcesses();
+        Sleep::fake();
+    }
+
+    final public function createApplication(): Application
     {
         $app = parent::createApplication();
 
@@ -22,13 +33,13 @@ abstract class TestCase extends BaseTestCase
         return $app;
     }
 
-    protected function setUp(): void
+    /**
+     * "test" has to stand alone in the name, so app_test and testing pass but latest and contest don't.
+     */
+    protected static function isDisposableDatabase(string $database): bool
     {
-        parent::setUp();
-
-        Http::preventStrayRequests();
-        Process::preventStrayProcesses();
-        Sleep::fake();
+        return $database === ':memory:'
+            || preg_match('/(?<![a-z])test(s|ing)?(?![a-z])/i', pathinfo($database, PATHINFO_FILENAME)) === 1;
     }
 
     protected function skipUnlessFortifyHas(string $feature, ?string $message = null): void
@@ -68,14 +79,5 @@ abstract class TestCase extends BaseTestCase
         }
 
         throw new RuntimeException("Tests refuse to run against the [{$connection}] database [{$database}], because RefreshDatabase would wipe it. Use an in-memory SQLite database or one with \"test\" as a separate word in its name, such as app_test. If you ran php artisan config:cache, run php artisan config:clear.");
-    }
-
-    /**
-     * "test" has to stand alone in the name, so app_test and testing pass but latest and contest don't.
-     */
-    protected static function isDisposableDatabase(string $database): bool
-    {
-        return $database === ':memory:'
-            || preg_match('/(?<![a-z])test(s|ing)?(?![a-z])/i', pathinfo($database, PATHINFO_FILENAME)) === 1;
     }
 }

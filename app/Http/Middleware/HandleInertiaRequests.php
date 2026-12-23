@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\App;
 use Inertia\Inertia;
 use Inertia\Middleware;
 use Inertia\OnceProp;
+use Override;
 use Throwable;
 
 final class HandleInertiaRequests extends Middleware
@@ -20,6 +21,7 @@ final class HandleInertiaRequests extends Middleware
      *
      * @var string
      */
+    #[Override]
     protected $rootView = 'app';
 
     /**
@@ -66,7 +68,7 @@ final class HandleInertiaRequests extends Middleware
 
         return [
             ...parent::shareOnce($request),
-            'translations' => Inertia::once(fn () => $this->loadTranslations($locale))->as("translations:{$locale}"),
+            'translations' => Inertia::once(fn (): array => $this->loadTranslations($locale))->as("translations:{$locale}"),
         ];
     }
 

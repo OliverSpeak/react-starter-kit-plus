@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Tests\Feature\Auth;
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -7,7 +9,7 @@ use Illuminate\Support\Facades\RateLimiter;
 use Laravel\Fortify\Features;
 use Tests\TestCase;
 
-class RegistrationTest extends TestCase
+final class RegistrationTest extends TestCase
 {
     use RefreshDatabase;
 
@@ -18,14 +20,14 @@ class RegistrationTest extends TestCase
         $this->skipUnlessFortifyHas(Features::registration());
     }
 
-    public function test_registration_screen_can_be_rendered()
+    public function test_registration_screen_can_be_rendered(): void
     {
         $response = $this->get(route('register'));
 
         $response->assertOk();
     }
 
-    public function test_new_users_can_register()
+    public function test_new_users_can_register(): void
     {
         $response = $this->post(route('register.store'), [
             'name' => 'Test User',
@@ -38,7 +40,7 @@ class RegistrationTest extends TestCase
         $response->assertRedirect(route('dashboard', absolute: false));
     }
 
-    public function test_accounts_created_are_rate_limited_per_address()
+    public function test_accounts_created_are_rate_limited_per_address(): void
     {
         RateLimiter::increment(md5('register127.0.0.1'), amount: 10);
 
@@ -54,7 +56,7 @@ class RegistrationTest extends TestCase
         $this->assertDatabaseMissing('users', ['email' => 'test@example.com']);
     }
 
-    public function test_only_created_accounts_count_towards_the_hourly_limit()
+    public function test_only_created_accounts_count_towards_the_hourly_limit(): void
     {
         $details = ['name' => 'Test User', 'email' => 'test@example.com', 'password' => 'password'];
 
@@ -68,7 +70,7 @@ class RegistrationTest extends TestCase
         $this->assertSame(1, RateLimiter::attempts(md5('register127.0.0.1')));
     }
 
-    public function test_registration_attempts_are_rate_limited_for_a_minute()
+    public function test_registration_attempts_are_rate_limited_for_a_minute(): void
     {
         foreach (range(1, 10) as $attempt) {
             $this->post(route('register.store'))->assertSessionHasErrors('email');

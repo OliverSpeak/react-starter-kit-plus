@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Tests\Feature;
 
 use Illuminate\Contracts\Encryption\Encrypter;
@@ -9,7 +11,7 @@ use Illuminate\Routing\Route;
 use Illuminate\Support\Facades\Route as RouteFacade;
 use Tests\TestCase;
 
-class CsrfProtectionTest extends TestCase
+final class CsrfProtectionTest extends TestCase
 {
     /**
      * State-changing web routes that may be called without a CSRF token, such as webhooks, with why each one is exempt.
@@ -35,14 +37,14 @@ class CsrfProtectionTest extends TestCase
         });
     }
 
-    public function test_a_request_with_the_session_token_passes_the_check()
+    public function test_a_request_with_the_session_token_passes_the_check(): void
     {
         $this->withSession(['_token' => 'session-token'])
             ->post(route('logout'), ['_token' => 'session-token'])
             ->assertRedirect();
     }
 
-    public function test_every_state_changing_web_route_rejects_a_request_without_a_token()
+    public function test_every_state_changing_web_route_rejects_a_request_without_a_token(): void
     {
         $unprotected = collect(RouteFacade::getRoutes()->getRoutes())
             ->filter(fn (Route $route): bool => in_array('web', $route->gatherMiddleware(), true))
