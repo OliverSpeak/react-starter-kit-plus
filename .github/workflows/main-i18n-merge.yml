@@ -1,0 +1,72 @@
+name: main-i18n merge
+# Checks that a pull request into main will still merge into main-i18n and pass there, without pushing anything.
+# A failure means main-i18n needs a follow-up after the merge, not that the pull request is wrong.
+# Source repo only: the build workflow removes this file from the build branches, which have no main-i18n.
+
+on:
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: main-i18n-merge-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+env:
+  CHISEL_ALL_FEATURES_ANSWERS: '{"auth_features":["email-verification","registration","2fa","passkeys","password-confirmation"]}'
+  # Chisel runs in its own step below, not from Composer's post-update hook.
+  LARAVEL_INSTALLER_DEFER_HOOKS: 'true'
+
+jobs:
+  merge:
+    runs-on: ubuntu-latest
+
+    steps:
+      # The default ref is the pull request merged into main; fetch-depth 0 brings main-i18n too.
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Merge into main-i18n
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          if ! git merge --no-edit origin/main-i18n; then
+            echo "::error::This pull request conflicts with main-i18n in:"
+            git diff --name-only --diff-filter=U
+            exit 1
+          fi
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # v2
+        with:
+          php-version: '8.5'
+          tools: composer:v2
+          coverage: none
+
+      - name: Setup Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+
+      - name: Setup Application
+        run: composer setup
+        env:
+          # Advisories are for the audit step in tests.yml to report; this job only checks the merge.
+          COMPOSER_POLICY_ADVISORIES_BLOCK: '0'
+
+      # Checked as the main-i18n build branch would be (see installed-branches.yml).
+      - name: Install every feature, then apply Rector and Pint
+        run: |
+          php artisan install:features --no-interaction --answers="$CHISEL_ALL_FEATURES_ANSWERS"
+          vendor/bin/rector process --ansi
+          composer lint
+
+      - name: Run CI Checks
+        run: composer ci:check
