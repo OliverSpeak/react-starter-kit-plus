@@ -15,8 +15,7 @@
         "laravel/fortify": "^1.37.2",
         "laravel/framework": "^13.17",
         "laravel/tinker": "^3.0",
-        "laravel/wayfinder": "^0.1.14",
-        "nunomaduro/essentials": "^1.0"
+        "laravel/wayfinder": "^0.1.14"
     },
     "require-dev": {
         "driftingly/rector-laravel": "^2.6",
@@ -28,6 +27,7 @@
         "laravel/sail": "^1.53",
         "mockery/mockery": "^1.6",
         "nunomaduro/collision": "^8.9.3",
+        "phpstan/phpstan-deprecation-rules": "^2.0.7",
         "phpunit/phpunit": "^12.5.23",
         "rector/rector": "^2.6"
     },
@@ -62,6 +62,18 @@
         "lint:check": [
             "pint --parallel --test"
         ],
+        "refactor": [
+            "rector process"
+        ],
+        "refactor:check": [
+            "rector process --dry-run"
+        ],
+        "fix": [
+            "@php -r \"if (file_exists('chisel.php')) { fwrite(STDERR, 'This is a source branch: Rector and Pint only run on the build branches. See AGENTS.md.'.PHP_EOL); exit(1); }\"",
+            "@refactor",
+            "@lint"
+        ],
+        "build:check": ["Composer\\Config::disableProcessTimeout", "bash scripts/build-check.sh"],
         "ci:check": [
             "Composer\\Config::disableProcessTimeout",
             "npm run check",
@@ -69,11 +81,12 @@
             "@test"
         ],
         "types:check": [
-            "phpstan analyse"
+            "phpstan analyse --memory-limit=1G"
         ],
         "test": [
             "@php artisan config:clear --ansi",
             "@lint:check",
+            "@refactor:check",
             "@types:check",
             "@php artisan test"
         ],

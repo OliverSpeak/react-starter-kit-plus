@@ -93,6 +93,23 @@ class AuthenticationTest extends TestCase
         $response->assertTooManyRequests();
     }
 
+    public function test_one_address_is_rate_limited_across_accounts()
+    {
+        foreach (range(1, 20) as $attempt) {
+            $this->post(route('login.store'), [
+                'email' => "sprayed-{$attempt}@example.com",
+                'password' => 'wrong-password',
+            ])->assertRedirect();
+        }
+
+        $response = $this->post(route('login.store'), [
+            'email' => 'sprayed-21@example.com',
+            'password' => 'wrong-password',
+        ]);
+
+        $response->assertTooManyRequests();
+    }
+
     public function test_session_is_signed_out_after_the_password_changes_elsewhere()
     {
         $user = User::factory()->create();
@@ -109,7 +126,7 @@ class AuthenticationTest extends TestCase
     {
         $response = $this->get(route('login'));
 
-        $this->assertTrue($response->getCookie((string) config('session.cookie'), decrypt: false)?->isSecure());
+        $this->assertTrue($response->getCookie(config()->string('session.cookie'), decrypt: false)?->isSecure());
     }
 
     public function test_pages_ask_the_browser_to_encrypt_history()

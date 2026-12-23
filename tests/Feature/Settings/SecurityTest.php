@@ -15,12 +15,14 @@ class SecurityTest extends TestCase
 
     public function test_security_page_is_displayed()
     {
+        /* @chisel-2fa */
         $this->skipUnlessFortifyHas(Features::twoFactorAuthentication());
 
         Features::twoFactorAuthentication([
             'confirm' => true,
             'confirmPassword' => true,
         ]);
+        /* @end-chisel-2fa */
         /* @chisel-passkeys */
         Features::passkeys([
             'confirmPassword' => true,
@@ -40,22 +42,18 @@ class SecurityTest extends TestCase
                 ->where('canManagePasskeys', true)
                 ->where('passkeys', [])
                 /* @end-chisel-passkeys */
+                /* @chisel-2fa */
                 ->where('canManageTwoFactor', true)
-                ->where('twoFactorEnabled', false),
+                ->where('twoFactorEnabled', false)
+                /* @end-chisel-2fa */
+                ->has('passwordRules'),
             );
     }
 
     /* @chisel-password-confirmation */
     public function test_security_page_requires_password_confirmation_when_enabled()
     {
-        $this->skipUnlessFortifyHas(Features::twoFactorAuthentication());
-
         $user = User::factory()->create();
-
-        Features::twoFactorAuthentication([
-            'confirm' => true,
-            'confirmPassword' => true,
-        ]);
 
         $response = $this->actingAs($user)
             ->get(route('security.edit'));
@@ -64,6 +62,7 @@ class SecurityTest extends TestCase
     }
     /* @end-chisel-password-confirmation */
 
+    /* @chisel-2fa */
     public function test_security_page_renders_without_two_factor_when_feature_is_disabled()
     {
         $this->skipUnlessFortifyHas(Features::twoFactorAuthentication());
@@ -89,6 +88,7 @@ class SecurityTest extends TestCase
                 ->missing('requiresConfirmation'),
             );
     }
+    /* @end-chisel-2fa */
 
     public function test_password_can_be_updated()
     {
@@ -112,7 +112,7 @@ class SecurityTest extends TestCase
 
     public function test_password_update_moves_the_current_session_to_a_new_id_and_signs_out_the_old_id()
     {
-        $sessionCookie = (string) config('session.cookie');
+        $sessionCookie = config()->string('session.cookie');
         $user = User::factory()->create();
         $this->actingAs($user)->get(route('profile.edit'))->assertOk();
         $sessionIdBeforeChange = session()->getId();
