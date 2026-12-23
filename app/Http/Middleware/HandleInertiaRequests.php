@@ -6,7 +6,9 @@ namespace App\Http\Middleware;
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\App;
+use Inertia\Inertia;
 use Inertia\Middleware;
+use Inertia\OnceProp;
 use Throwable;
 
 final class HandleInertiaRequests extends Middleware
@@ -48,7 +50,23 @@ final class HandleInertiaRequests extends Middleware
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
             'currentLocale' => App::currentLocale(),
             'supportedLocales' => config('locale.supported', []),
-            'translations' => fn () => $this->loadTranslations(App::currentLocale()),
+        ];
+    }
+
+    /**
+     * Define the props the client keeps across visits instead of receiving again each time.
+     *
+     * The key names the locale, so changing language sends the new translations.
+     *
+     * @return array<string, callable|OnceProp>
+     */
+    public function shareOnce(Request $request): array
+    {
+        $locale = App::currentLocale();
+
+        return [
+            ...parent::shareOnce($request),
+            'translations' => Inertia::once(fn () => $this->loadTranslations($locale))->as("translations:{$locale}"),
         ];
     }
 

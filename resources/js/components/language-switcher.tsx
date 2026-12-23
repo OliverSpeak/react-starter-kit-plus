@@ -51,7 +51,12 @@ export function LanguageSwitcher({
             {
                 preserveState: true,
                 preserveScroll: true,
-                onSuccess: () => setOpen(false),
+                onSuccess: () => {
+                    // Prefetched pages are in the old language, and one still
+                    // loading would arrive without any translations.
+                    router.flushAll();
+                    setOpen(false);
+                },
             },
         );
     };
