@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 use Rector\Caching\ValueObject\Storage\FileCacheStorage;
 use Rector\CodingStyle\Rector\ClassMethod\MakeInheritedMethodVisibilitySameAsParentRector;
+use Rector\CodingStyle\Rector\Use_\SeparateMultiUseImportsRector;
 use Rector\Config\RectorConfig;
+use Rector\Privatization\Rector\Property\PrivatizeFinalClassPropertyRector;
 use RectorLaravel\Set\LaravelSetList;
 
 return RectorConfig::configure()
@@ -38,6 +40,12 @@ return RectorConfig::configure()
     ])
     ->withSkip([
         MakeInheritedMethodVisibilitySameAsParentRector::class,
+        // Splitting `use HasFactory, Notifiable;` drops its `@use HasFactory<UserFactory>` annotation, which PHPStan needs.
+        SeparateMultiUseImportsRector::class,
+        // A private `static ?string $password` is never assigned null, which PHPStan reports; factories keep Laravel's protected.
+        PrivatizeFinalClassPropertyRector::class => [
+            __DIR__.'/database/factories',
+        ],
     ])
     ->withPreparedSets(
         deadCode: true,

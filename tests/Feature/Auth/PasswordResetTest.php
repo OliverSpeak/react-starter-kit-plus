@@ -7,6 +7,7 @@ use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\RateLimiter;
 use Laravel\Fortify\Features;
 use Tests\TestCase;
 
@@ -39,6 +40,18 @@ class PasswordResetTest extends TestCase
         Notification::assertSentTo($user, ResetPassword::class);
     }
 
+    public function test_reset_link_requests_are_rate_limited_per_address()
+    {
+        Notification::fake();
+        RateLimiter::increment(md5('password-reset-link127.0.0.1'), amount: 5);
+
+        $user = User::factory()->create();
+
+        $this->post(route('password.email'), ['email' => $user->email])->assertTooManyRequests();
+
+        Notification::assertNothingSent();
+    }
+
     public function test_reset_password_screen_can_be_rendered()
     {
         Notification::fake();
@@ -47,7 +60,7 @@ class PasswordResetTest extends TestCase
 
         $this->post(route('password.email'), ['email' => $user->email]);
 
-        Notification::assertSentTo($user, ResetPassword::class, function ($notification) {
+        Notification::assertSentTo($user, ResetPassword::class, function (ResetPassword $notification) {
             $response = $this->get(route('password.reset', $notification->token));
 
             $response->assertOk();
@@ -64,7 +77,7 @@ class PasswordResetTest extends TestCase
 
         $this->post(route('password.email'), ['email' => $user->email]);
 
-        Notification::assertSentTo($user, ResetPassword::class, function ($notification) use ($user) {
+        Notification::assertSentTo($user, ResetPassword::class, function (ResetPassword $notification) use ($user) {
             $response = $this->post(route('password.update'), [
                 'token' => $notification->token,
                 'email' => $user->email,

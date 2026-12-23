@@ -4,10 +4,16 @@ on:
   push:
     branches:
       - main
+      - main-i18n
   pull_request:
 
 permissions:
   contents: read
+
+env:
+  CHISEL_ALL_FEATURES_ANSWERS: '{"auth_features":["email-verification","registration","2fa","passkeys","password-confirmation"]}'
+  # Chisel runs in its own step below, not from Composer's post-update hook.
+  LARAVEL_INSTALLER_DEFER_HOOKS: 'true'
 
 jobs:
   ci:
@@ -33,6 +39,22 @@ jobs:
 
       - name: Setup Application
         run: composer setup
+        env:
+          # Advisories are reported by the audit step below, so they don't stop the tests from running.
+          COMPOSER_POLICY_ADVISORIES_BLOCK: '0'
+
+      # Source branches are tested as the build branch they become (see installed-branches.yml).
+      - name: Install every feature, then apply Rector and Pint
+        if: hashFiles('chisel.php') != ''
+        run: |
+          php artisan install:features --no-interaction --answers="$CHISEL_ALL_FEATURES_ANSWERS"
+          vendor/bin/rector process --ansi
+          composer lint
 
       - name: Run CI Checks
         run: composer ci:check
+
+      - name: Audit dependencies
+        run: |
+          composer audit --abandoned=report
+          npm audit --audit-level=high
