@@ -83,7 +83,7 @@ class AuthenticationTest extends TestCase
     {
         $user = User::factory()->create();
 
-        RateLimiter::increment(md5('login'.implode('|', [$user->email, '127.0.0.1'])), amount: 5);
+        RateLimiter::increment(md5("loginuser:{$user->id}|127.0.0.1"), amount: 5);
 
         $response = $this->post(route('login.store'), [
             'email' => $user->email,
@@ -91,6 +91,17 @@ class AuthenticationTest extends TestCase
         ]);
 
         $response->assertTooManyRequests();
+    }
+
+    public function test_an_email_sent_as_a_list_is_rejected()
+    {
+        $response = $this->post(route('login.store'), [
+            'email' => ['test@example.com'],
+            'password' => 'password',
+        ]);
+
+        $response->assertSessionHasErrors('email');
+        $this->assertGuest();
     }
 
     public function test_one_address_is_rate_limited_across_accounts()

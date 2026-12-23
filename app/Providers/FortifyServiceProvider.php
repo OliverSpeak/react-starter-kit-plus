@@ -14,12 +14,12 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
-use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
 use Inertia\Inertia;
 use Laravel\Fortify\Contracts\LogoutResponse as LogoutResponseContract;
 use Laravel\Fortify\Features;
 use Laravel\Fortify\Fortify;
+use Laravel\Fortify\LoginRateLimiter;
 
 class FortifyServiceProvider extends ServiceProvider
 {
@@ -106,10 +106,9 @@ class FortifyServiceProvider extends ServiceProvider
         /* @end-chisel-2fa */
 
         RateLimiter::for('login', function (Request $request) {
-            $throttleKey = Str::transliterate(Str::lower($request->string(Fortify::username())->value()).'|'.$request->ip());
-
             return [
-                Limit::perMinute(5)->by($throttleKey),
+                // Keyed by the account, not the text typed: some databases match an email spelled in several ways.
+                Limit::perMinute(5)->by(app(LoginRateLimiter::class)->throttleKeyFor($request)),
                 Limit::perMinute(20)->by('ip|'.$request->ip()),
             ];
         });
@@ -123,6 +122,13 @@ class FortifyServiceProvider extends ServiceProvider
             ];
         });
         /* @end-chisel-registration */
+
+        // Shared by every form that checks the signed-in user's password, so guesses can't be spread across them.
+        RateLimiter::for('current-password', function (Request $request) {
+            return $request->anyFilled(['current_password', 'password'])
+                ? Limit::perMinute(6)->by($request->user()?->getAuthIdentifier())
+                : Limit::none();
+        });
 
         RateLimiter::for('password-reset-link', function (Request $request) {
             return Limit::perMinute(5)->by($request->ip());

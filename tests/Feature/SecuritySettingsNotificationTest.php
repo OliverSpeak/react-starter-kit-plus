@@ -10,7 +10,6 @@ use Illuminate\Support\Facades\Notification;
 /* @chisel-2fa */
 use Laravel\Fortify\Events\RecoveryCodesGenerated;
 use Laravel\Fortify\Events\TwoFactorAuthenticationConfirmed;
-use Laravel\Fortify\Events\TwoFactorAuthenticationDisabled;
 /* @end-chisel-2fa */
 /* @chisel-passkeys */
 use Laravel\Passkeys\Events\PasskeyDeleted;
@@ -43,10 +42,6 @@ class SecuritySettingsNotificationTest extends TestCase
             'two-factor confirmed' => [
                 fn (User $user): object => new TwoFactorAuthenticationConfirmed($user),
                 'Two-factor authentication was turned on for your account.',
-            ],
-            'two-factor disabled' => [
-                fn (User $user): object => new TwoFactorAuthenticationDisabled($user),
-                'Two-factor authentication was turned off for your account.',
             ],
             'recovery codes regenerated' => [
                 fn (User $user): object => new RecoveryCodesGenerated($user),
@@ -85,7 +80,25 @@ class SecuritySettingsNotificationTest extends TestCase
             ->delete(route('two-factor.disable'))
             ->assertSessionHasNoErrors();
 
-        Notification::assertSentTo($user, SecuritySettingsChanged::class);
+        Notification::assertSentTo(
+            $user,
+            SecuritySettingsChanged::class,
+            fn (SecuritySettingsChanged $notification): bool => $notification->description === 'Two-factor authentication was turned off for your account.',
+        );
+    }
+
+    public function test_abandoning_two_factor_setup_does_not_email_the_account()
+    {
+        Notification::fake();
+        $user = User::factory()->withTwoFactor()->create(['two_factor_confirmed_at' => null]);
+
+        $this->actingAs($user)
+            ->withSession(['auth.password_confirmed_at' => time(), 'two_factor_confirming_at' => time() - 60])
+            ->get(route('security.edit'))
+            ->assertOk();
+
+        $this->assertNull($user->refresh()->two_factor_secret);
+        Notification::assertNothingSent();
     }
     /* @end-chisel-2fa */
 

@@ -45,4 +45,15 @@ class VerificationNotificationTest extends TestCase
 
         Notification::assertNothingSent();
     }
+    public function test_verification_emails_do_not_use_up_password_guesses()
+    {
+        Notification::fake();
+        $this->actingAs(User::factory()->unverified()->create());
+
+        foreach (range(1, 6) as $request) {
+            $this->post(route('verification.send'))->assertRedirect();
+        }
+
+        $this->post(route('password.confirm.store'), ['password' => 'password'])->assertSessionHasNoErrors()->assertRedirect();
+    }
 }

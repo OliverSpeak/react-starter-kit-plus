@@ -43,6 +43,11 @@ class SendSecuritySettingsChangedNotification
 
     public function handleTwoFactorAuthenticationDisabled(TwoFactorAuthenticationDisabled $event): void
     {
+        // Fortify also sends this event when it discards a setup that was never confirmed.
+        if (! $event->user->wasChanged('two_factor_confirmed_at')) {
+            return;
+        }
+
         $this->notify($event->user, __('Two-factor authentication was turned off for your account.'));
     }
 
