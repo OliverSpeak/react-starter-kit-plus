@@ -12,11 +12,12 @@ use Tests\TestCase;
 class CsrfProtectionTest extends TestCase
 {
     /**
-     * State-changing web routes that may be called without a CSRF token, such as webhooks.
+     * State-changing web routes that may be called without a CSRF token, such as webhooks, with why each one is exempt.
      *
-     * Add a route here (by name, or URI when unnamed) only together with its preventRequestForgery(except: ...) entry.
+     * Add a route here (by name, or URI when unnamed) only together with its preventRequestForgery(except: ...) entry,
+     * once a person has decided it should be exempt, and say why: the reason is what gets reviewed.
      *
-     * @var list<string>
+     * @var array<string, string>
      */
     private static array $exemptRoutes = [];
 
@@ -45,7 +46,7 @@ class CsrfProtectionTest extends TestCase
     {
         $unprotected = collect(RouteFacade::getRoutes()->getRoutes())
             ->filter(fn (Route $route): bool => in_array('web', $route->gatherMiddleware(), true))
-            ->reject(fn (Route $route): bool => in_array($route->getName() ?? $route->uri(), self::$exemptRoutes, true))
+            ->reject(fn (Route $route): bool => array_key_exists($route->getName() ?? $route->uri(), self::$exemptRoutes))
             ->flatMap(fn (Route $route): array => collect($route->methods())
                 ->diff(['GET', 'HEAD', 'OPTIONS'])
                 ->map(fn (string $method): string => "{$method} /".preg_replace('/\{[^}]+\}/', '1', $route->uri()))
@@ -54,6 +55,6 @@ class CsrfProtectionTest extends TestCase
             ->values()
             ->all();
 
-        $this->assertSame([], $unprotected, 'These requests were accepted without a CSRF token. Remove them from preventRequestForgery(except: ...), or list them in CsrfProtectionTest::$exemptRoutes if that is intended.');
+        $this->assertSame([], $unprotected, 'These requests were accepted without a CSRF token. Remove them from preventRequestForgery(except: ...), or, if a person has decided they should be exempt, list them in CsrfProtectionTest::$exemptRoutes with the reason.');
     }
 }

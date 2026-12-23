@@ -176,6 +176,7 @@ return Chisel::script(__DIR__)
                 'app/Http/Controllers/Settings/SecurityController.php',
                 'app/Listeners/SendSecuritySettingsChangedNotification.php',
                 'tests/Feature/SecuritySettingsNotificationTest.php',
+                'tests/Feature/Settings/SecurityTest.php',
             )->removeSectionMarkers('2fa');
         },
         else: function (Chisel $c) use ($paths) {
@@ -194,6 +195,7 @@ return Chisel::script(__DIR__)
                 $paths['auth_types'],
                 'app/Listeners/SendSecuritySettingsChangedNotification.php',
                 'tests/Feature/SecuritySettingsNotificationTest.php',
+                'tests/Feature/Settings/SecurityTest.php',
             )->removeSection('2fa');
 
             if ($paths['two_factor_otp_package'] !== null) {
@@ -306,7 +308,9 @@ return Chisel::script(__DIR__)
     )
     ->apply(function (Chisel $c): void {
         $c->file('composer.json')
-            ->removeLinesContaining('"@php artisan install:features --ansi"');
+            ->removeLinesContaining('"@php artisan install:features --ansi"')
+            ->removeLinesContaining('"build:check":')
+            ->removeLinesContaining("file_exists('chisel.php')");
 
         chiselRun(['composer', 'lint'], 'Composer Lint');
         // Use the same PHP executable as Artisan when Windows has multiple installations on PATH.
@@ -320,5 +324,11 @@ return Chisel::script(__DIR__)
             'app/Console/Commands/InstallFeaturesCommand.php',
             'chisel.php',
             'chisel-paths.php',
+            // Source-repo tooling: the build check and the notes on how main, main-i18n and the build branches fit together.
+            'scripts/build-check.sh',
+            'AGENTS.md',
         )->delete();
+
+        // Nothing uses Chisel once it has run, so forks don't need to install it.
+        $c->file('composer.json')->removeLinesContaining('"laravel/chisel":');
     });

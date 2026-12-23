@@ -39,6 +39,9 @@ jobs:
 
       - name: Setup Application
         run: composer setup
+        env:
+          # Advisories are reported by the audit step below, so they don't stop the tests from running.
+          COMPOSER_POLICY_ADVISORIES_BLOCK: '0'
 
       # Source branches are tested as the build branch they become (see installed-branches.yml).
       - name: Install every feature, then apply Rector and Pint

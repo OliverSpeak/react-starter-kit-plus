@@ -10,7 +10,9 @@ use App\Actions\Fortify\ResetUserPassword;
 use App\Http\Responses\LogoutResponse;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
@@ -37,6 +39,7 @@ class FortifyServiceProvider extends ServiceProvider
         $this->configureActions();
         $this->configureViews();
         $this->configureRateLimiting();
+        $this->app->booted(fn () => $this->throttleGuestAccountForms());
     }
 
     /**
@@ -105,7 +108,24 @@ class FortifyServiceProvider extends ServiceProvider
         RateLimiter::for('login', function (Request $request) {
             $throttleKey = Str::transliterate(Str::lower($request->string(Fortify::username())->value()).'|'.$request->ip());
 
-            return Limit::perMinute(5)->by($throttleKey);
+            return [
+                Limit::perMinute(5)->by($throttleKey),
+                Limit::perMinute(20)->by('ip|'.$request->ip()),
+            ];
+        });
+
+        /* @chisel-registration */
+        RateLimiter::for('register', function (Request $request) {
+            return [
+                Limit::perMinute(10)->by('attempts|'.$request->ip()),
+                // Registering signs the visitor in, so this counts accounts created and not mistakes on the form.
+                Limit::perHour(10)->by($request->ip())->after(fn () => Auth::check()),
+            ];
+        });
+        /* @end-chisel-registration */
+
+        RateLimiter::for('password-reset-link', function (Request $request) {
+            return Limit::perMinute(5)->by($request->ip());
         });
 
         /* @chisel-passkeys */
@@ -115,5 +135,20 @@ class FortifyServiceProvider extends ServiceProvider
             );
         });
         /* @end-chisel-passkeys */
+    }
+
+    /**
+     * Throttle the guest forms Fortify registers without a limiter, so bots cannot create accounts or send reset
+     * mail in bulk. Fortify names its routes after adding them, so the name lookups are refreshed first.
+     */
+    private function throttleGuestAccountForms(): void
+    {
+        $routes = Route::getRoutes();
+        $routes->refreshNameLookups();
+
+        /* @chisel-registration */
+        $routes->getByName('register.store')?->middleware('throttle:register');
+        /* @end-chisel-registration */
+        $routes->getByName('password.email')?->middleware('throttle:password-reset-link');
     }
 }

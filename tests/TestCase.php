@@ -63,10 +63,19 @@ abstract class TestCase extends BaseTestCase
 
         $database = is_string($config['database'] ?? null) ? $config['database'] : '';
 
-        if ($database === ':memory:' || str_contains(mb_strtolower(pathinfo($database, PATHINFO_FILENAME)), 'test')) {
+        if (self::isDisposableDatabase($database)) {
             return;
         }
 
-        throw new RuntimeException("Tests refuse to run against the [{$connection}] database [{$database}], because RefreshDatabase would wipe it. Use an in-memory SQLite database or one with \"test\" in its name. If you ran php artisan config:cache, run php artisan config:clear.");
+        throw new RuntimeException("Tests refuse to run against the [{$connection}] database [{$database}], because RefreshDatabase would wipe it. Use an in-memory SQLite database or one with \"test\" as a separate word in its name, such as app_test. If you ran php artisan config:cache, run php artisan config:clear.");
+    }
+
+    /**
+     * "test" has to stand alone in the name, so app_test and testing pass but latest and contest don't.
+     */
+    protected static function isDisposableDatabase(string $database): bool
+    {
+        return $database === ':memory:'
+            || preg_match('/(?<![a-z])test(s|ing)?(?![a-z])/i', pathinfo($database, PATHINFO_FILENAME)) === 1;
     }
 }
