@@ -10,29 +10,3 @@ updates:
       github-actions:
         patterns:
           - "*"
-
-  - package-ecosystem: "composer"
-    directory: "/"
-    schedule:
-      interval: "weekly"
-    cooldown:
-      default-days: 5
-    groups:
-      composer:
-        patterns:
-          - "*"
-
-  - package-ecosystem: "npm"
-    directory: "/"
-    schedule:
-      interval: "weekly"
-    cooldown:
-      default-days: 5
-    ignore:
-      # @vitejs/plugin-react pins its oxc-transform-react peer to <0.157.0, so
-      # newer releases break npm ci. Lift this once the plugin widens its range.
-      - dependency-name: "oxc-transform-react"
-    groups:
-      npm:
-        patterns:
-          - "*"
