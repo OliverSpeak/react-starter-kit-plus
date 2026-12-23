@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Middleware;
 
 use Closure;
@@ -21,11 +23,11 @@ use Symfony\Component\HttpFoundation\Response;
  * Appended after PreventFraming, so it runs first on the way out and its policy, which keeps frame-ancestors 'self',
  * is the one sent. A Content-Security-Policy that something earlier already set is left alone.
  */
-class SetSecurityHeaders
+final class SetSecurityHeaders
 {
-    private const STRICT_TRANSPORT_SECURITY = 'max-age=63072000; includeSubDomains';
+    private const string STRICT_TRANSPORT_SECURITY = 'max-age=63072000; includeSubDomains';
 
-    private const PERMISSIONS_POLICY = 'accelerometer=(), camera=(), display-capture=(), geolocation=(), gyroscope=(), '
+    private const string PERMISSIONS_POLICY = 'accelerometer=(), camera=(), display-capture=(), geolocation=(), gyroscope=(), '
         .'hid=(), magnetometer=(), microphone=(), payment=(), serial=(), usb=()';
 
     /**
@@ -84,7 +86,7 @@ class SetSecurityHeaders
         ];
 
         $policy = implode('; ', array_map(
-            fn (string $directive, array $sources) => $directive.' '.implode(' ', $sources),
+            fn (string $directive, array $sources): string => $directive.' '.implode(' ', $sources),
             array_keys($directives),
             $directives,
         ));
@@ -103,7 +105,7 @@ class SetSecurityHeaders
             return [];
         }
 
-        $origin = trim((string) file_get_contents(Vite::hotFile()));
+        $origin = mb_trim((string) file_get_contents(Vite::hotFile()));
 
         return $origin === '' ? [] : [$origin];
     }

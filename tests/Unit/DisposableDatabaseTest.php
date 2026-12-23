@@ -1,11 +1,13 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Tests\Unit;
 
 use PHPUnit\Framework\Attributes\TestWith;
 use Tests\TestCase;
 
-class DisposableDatabaseTest extends TestCase
+final class DisposableDatabaseTest extends TestCase
 {
     #[TestWith([':memory:'])]
     #[TestWith(['test'])]
@@ -15,7 +17,7 @@ class DisposableDatabaseTest extends TestCase
     #[TestWith(['APP_TEST'])]
     #[TestWith(['app_test_1'])]
     #[TestWith(['/srv/app/database/testing.sqlite'])]
-    public function test_test_databases_may_be_wiped(string $database)
+    public function test_test_databases_may_be_wiped(string $database): void
     {
         $this->assertTrue(self::isDisposableDatabase($database));
     }
@@ -28,7 +30,7 @@ class DisposableDatabaseTest extends TestCase
     #[TestWith(['testimonials'])]
     #[TestWith(['/srv/app/database/latest.sqlite'])]
     #[TestWith(['/srv/test/database/database.sqlite'])]
-    public function test_other_databases_are_refused(string $database)
+    public function test_other_databases_are_refused(string $database): void
     {
         $this->assertFalse(self::isDisposableDatabase($database));
     }

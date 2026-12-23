@@ -1,11 +1,10 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Providers;
 
-/* @chisel-registration */
-
 use App\Actions\Fortify\CreateNewUser;
-/* @end-chisel-registration */
 use App\Actions\Fortify\ResetUserPassword;
 use App\Http\Responses\LogoutResponse;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -21,7 +20,7 @@ use Laravel\Fortify\Features;
 use Laravel\Fortify\Fortify;
 use Laravel\Fortify\LoginRateLimiter;
 
-class FortifyServiceProvider extends ServiceProvider
+final class FortifyServiceProvider extends ServiceProvider
 {
     /**
      * Register any application services.
@@ -48,9 +47,7 @@ class FortifyServiceProvider extends ServiceProvider
     private function configureActions(): void
     {
         Fortify::resetUserPasswordsUsing(ResetUserPassword::class);
-        /* @chisel-registration */
         Fortify::createUsersUsing(CreateNewUser::class);
-        /* @end-chisel-registration */
     }
 
     /**
@@ -73,25 +70,17 @@ class FortifyServiceProvider extends ServiceProvider
             'status' => $request->session()->get('status'),
         ]));
 
-        /* @chisel-email-verification */
         Fortify::verifyEmailView(fn (Request $request) => Inertia::render('auth/verify-email', [
             'status' => $request->session()->get('status'),
         ]));
-        /* @end-chisel-email-verification */
 
-        /* @chisel-registration */
         Fortify::registerView(fn () => Inertia::render('auth/register', [
             'passwordRules' => Password::defaults()->toPasswordRulesString(),
         ]));
-        /* @end-chisel-registration */
 
-        /* @chisel-2fa */
         Fortify::twoFactorChallengeView(fn () => Inertia::render('auth/two-factor-challenge'));
-        /* @end-chisel-2fa */
 
-        /* @chisel-password-confirmation */
         Fortify::confirmPasswordView(fn () => Inertia::render('auth/confirm-password'));
-        /* @end-chisel-password-confirmation */
     }
 
     /**
@@ -99,48 +88,30 @@ class FortifyServiceProvider extends ServiceProvider
      */
     private function configureRateLimiting(): void
     {
-        /* @chisel-2fa */
-        RateLimiter::for('two-factor', function (Request $request) {
-            return Limit::perMinute(5)->by($request->session()->get('login.id'));
-        });
-        /* @end-chisel-2fa */
+        RateLimiter::for('two-factor', fn (Request $request) => Limit::perMinute(5)->by($request->session()->get('login.id')));
 
-        RateLimiter::for('login', function (Request $request) {
-            return [
-                // Keyed by the account, not the text typed: some databases match an email spelled in several ways.
-                Limit::perMinute(5)->by(app(LoginRateLimiter::class)->throttleKeyFor($request)),
-                Limit::perMinute(20)->by('ip|'.$request->ip()),
-            ];
-        });
+        RateLimiter::for('login', fn (Request $request): array => [
+            // Keyed by the account, not the text typed: some databases match an email spelled in several ways.
+            Limit::perMinute(5)->by(resolve(LoginRateLimiter::class)->throttleKeyFor($request)),
+            Limit::perMinute(20)->by('ip|'.$request->ip()),
+        ]);
 
-        /* @chisel-registration */
-        RateLimiter::for('register', function (Request $request) {
-            return [
-                Limit::perMinute(10)->by('attempts|'.$request->ip()),
-                // Registering signs the visitor in, so this counts accounts created and not mistakes on the form.
-                Limit::perHour(10)->by($request->ip())->after(fn () => Auth::check()),
-            ];
-        });
-        /* @end-chisel-registration */
+        RateLimiter::for('register', fn (Request $request): array => [
+            Limit::perMinute(10)->by('attempts|'.$request->ip()),
+            // Registering signs the visitor in, so this counts accounts created and not mistakes on the form.
+            Limit::perHour(10)->by($request->ip())->after(fn () => Auth::check()),
+        ]);
 
         // Shared by every form that checks the signed-in user's password, so guesses can't be spread across them.
-        RateLimiter::for('current-password', function (Request $request) {
-            return $request->anyFilled(['current_password', 'password'])
-                ? Limit::perMinute(6)->by($request->user()?->getAuthIdentifier())
-                : Limit::none();
-        });
+        RateLimiter::for('current-password', fn (Request $request) => $request->anyFilled(['current_password', 'password'])
+            ? Limit::perMinute(6)->by($request->user()?->getAuthIdentifier())
+            : Limit::none());
 
-        RateLimiter::for('password-reset-link', function (Request $request) {
-            return Limit::perMinute(5)->by($request->ip());
-        });
+        RateLimiter::for('password-reset-link', fn (Request $request) => Limit::perMinute(5)->by($request->ip()));
 
-        /* @chisel-passkeys */
-        RateLimiter::for('passkeys', function (Request $request) {
-            return Limit::perMinute(10)->by(
-                ($request->string('credential.id')->value() ?: $request->session()->getId()).'|'.$request->ip(),
-            );
-        });
-        /* @end-chisel-passkeys */
+        RateLimiter::for('passkeys', fn (Request $request) => Limit::perMinute(10)->by(
+            ($request->string('credential.id')->value() ?: $request->session()->getId()).'|'.$request->ip(),
+        ));
     }
 
     /**
@@ -152,9 +123,7 @@ class FortifyServiceProvider extends ServiceProvider
         $routes = Route::getRoutes();
         $routes->refreshNameLookups();
 
-        /* @chisel-registration */
         $routes->getByName('register.store')?->middleware('throttle:register');
-        /* @end-chisel-registration */
         $routes->getByName('password.email')?->middleware('throttle:password-reset-link');
     }
 }

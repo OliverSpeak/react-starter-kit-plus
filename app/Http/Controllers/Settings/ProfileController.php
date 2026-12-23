@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers\Settings;
 
 use App\Http\Controllers\Controller;
@@ -16,7 +18,7 @@ use Illuminate\Support\Facades\Notification;
 use Inertia\Inertia;
 use Inertia\Response;
 
-class ProfileController extends Controller
+final class ProfileController extends Controller
 {
     /**
      * Show the user's profile settings page.
@@ -50,9 +52,7 @@ class ProfileController extends Controller
         if ($user->wasChanged('email')) {
             Notification::route('mail', $previousEmail)->notify(new EmailAddressChanged);
 
-            /* @chisel-email-verification */
             $user->sendEmailVerificationNotification();
-            /* @end-chisel-email-verification */
         }
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Profile updated.')]);
