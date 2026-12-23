@@ -116,13 +116,18 @@ jobs:
 
           git add -A
 
-          if git diff --staged --quiet; then
+          tree="$(git write-tree)"
+          previous="$(git rev-parse --verify --quiet "refs/remotes/origin/${TARGET_BRANCH}" || true)"
+
+          if [ -n "$previous" ] && [ "$(git rev-parse "${previous}^{tree}")" = "$tree" ]; then
             echo "No changes to commit for ${TARGET_BRANCH}."
             exit 0
           fi
 
-          git commit \
+          # Every build starts again from the source branch, so commit it on top of the previous build. Otherwise git
+          # can't tell which build a fork last merged, and conflicts over changes the fork already has.
+          commit="$(git commit-tree "$tree" ${previous:+-p "$previous"} -p HEAD \
             -m "chore: build installed branch" \
-            -m "Chisel (all features), Rector, and Pint applied to ${SOURCE_BRANCH}@${SOURCE_SHA}."
+            -m "Chisel (all features), Rector, and Pint applied to ${SOURCE_BRANCH}@${SOURCE_SHA}.")"
 
-          git push --force-with-lease origin "HEAD:${TARGET_BRANCH}"
+          git push origin "${commit}:refs/heads/${TARGET_BRANCH}"

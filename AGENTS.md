@@ -10,11 +10,12 @@ This file is only on the source branches. Chisel deletes it from the build branc
 | ----------------- | --------------------------------------------- | ------------------------------------------------------ |
 | `main`            | Source: the Plus changes, without locale code | Yes, for anything not about locales                    |
 | `main-i18n`       | Source: `main` plus locale support            | Yes, for locale work; it merges in `main`              |
-| `main-build`      | Built from `main` by CI                       | Never: CI force-pushes it on every push to `main`      |
-| `main-i18n-build` | Built from `main-i18n` by CI                  | Never: CI force-pushes it on every push to `main-i18n` |
+| `main-build`      | Built from `main` by CI                       | Never: CI replaces it on every push to `main`          |
+| `main-i18n-build` | Built from `main-i18n` by CI                  | Never: CI replaces it on every push to `main-i18n`     |
 
 - A change that isn't about locales goes into `main`, then reaches `main-i18n` by merging `main` into it. Don't make it on `main-i18n` alone, or the two drift.
 - Merging `main` into `main-i18n` often needs a follow-up there: the locale code has its own routes (which `RouteAccessTest` must list) and its own PHPStan errors. Run `composer build:check` on `main-i18n` after the merge.
+- Each build is committed on top of the previous one, so forks can merge a build branch like any other. Don't force-push one: that loses the link, and the next merge conflicts over changes the fork already has.
 - Source branches don't track `composer.lock` or `package-lock.json`. Don't commit them.
 
 ## Source code isn't the shipped code
