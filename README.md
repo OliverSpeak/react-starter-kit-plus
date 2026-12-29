@@ -34,6 +34,7 @@ The app:
 - Passkeys and two-factor authentication can't be added until the email is verified, and a password reset removes the passkeys of an unverified account (when email verification is installed)
 - A password change regenerates the session ID
 - Changing the email now requires the current password, notifies the old address and verifies the new one (when email verification is installed)
+- Pages receive only the listed fields of the signed-in user. To use another in the frontend, such as `avatar`, add it in `HandleInertiaRequests`
 - The `appearance` cookie is now validated
 - The private `local` disk no longer serves files through signed `/storage` URLs
 - Pages refuse cross-origin framing (`frame-ancestors 'self'`, `X-Frame-Options: SAMEORIGIN`)
