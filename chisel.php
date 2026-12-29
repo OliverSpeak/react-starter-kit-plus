@@ -137,6 +137,7 @@ return Chisel::script(__DIR__)
                 $paths['profile'],
                 'app/Providers/FortifyServiceProvider.php',
                 'app/Actions/Fortify/ResetUserPassword.php',
+                'app/Models/User.php',
                 'app/Http/Controllers/Settings/ProfileController.php',
                 'tests/Feature/Settings/ProfileUpdateTest.php',
             )->removeSectionMarkers('email-verification');
@@ -151,6 +152,7 @@ return Chisel::script(__DIR__)
                 'app/Providers/FortifyServiceProvider.php',
                 $paths['profile'],
                 'app/Actions/Fortify/ResetUserPassword.php',
+                'app/Models/User.php',
                 'app/Http/Controllers/Settings/ProfileController.php',
                 'tests/Feature/Settings/ProfileUpdateTest.php',
             )->removeSection('email-verification');

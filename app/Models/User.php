@@ -49,4 +49,21 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
             /* @end-chisel-2fa */
         ];
     }
+
+    /* @chisel-email-verification */
+    /**
+     * Mark the email as verified, unless it changed after this user was loaded: the link proves only the old address.
+     */
+    public function markEmailAsVerified(): bool
+    {
+        $verified = self::query()
+            ->whereKey($this->getKey())
+            ->where('email', $this->email)
+            ->update(['email_verified_at' => $this->freshTimestamp()]) === 1;
+
+        $this->refresh();
+
+        return $verified;
+    }
+    /* @end-chisel-email-verification */
 }

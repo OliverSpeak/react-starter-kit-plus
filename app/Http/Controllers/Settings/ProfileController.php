@@ -12,6 +12,7 @@ use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -45,7 +46,15 @@ class ProfileController extends Controller
             $user->email_verified_at = null;
         }
 
-        $user->save();
+        DB::transaction(function () use ($user): void {
+            $user->save();
+
+            if ($user->wasChanged('email')) {
+                // save() skips a null that was already null, which would keep a verification of the old address that
+                // finished after this user was loaded.
+                User::query()->whereKey($user->getKey())->update(['email_verified_at' => null]);
+            }
+        });
 
         if ($user->wasChanged('email')) {
             Notification::route('mail', $previousEmail)->notify(new EmailAddressChanged);
