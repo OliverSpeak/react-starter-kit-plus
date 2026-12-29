@@ -30,7 +30,7 @@ The app:
 
 - Production passwords need 15+ characters and can't be in a known leak, with no character rules
 - Password changes and resets sign out other sessions, and cancel unused reset links and logins still waiting for a two-factor code
-- Removing a passkey signs out other sessions (with the default `database` session driver)
+- Removing a passkey, or changing two-factor authentication or its recovery codes, signs out other sessions (with the default `database` session driver)
 - Passkeys and two-factor authentication can't be added until the email is verified, and a password reset removes the passkeys of an unverified account (when email verification is installed)
 - A password change regenerates the session ID
 - Changing the email now requires the current password, notifies the old address and verifies the new one (when email verification is installed)

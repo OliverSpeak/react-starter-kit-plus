@@ -178,6 +178,7 @@ return Chisel::script(__DIR__)
                 'app/Providers/FortifyServiceProvider.php',
                 'app/Http/Controllers/Settings/SecurityController.php',
                 'app/Listeners/SendSecuritySettingsChangedNotification.php',
+                'app/Listeners/SignOutOtherSessions.php',
                 'tests/Feature/SecuritySettingsNotificationTest.php',
                 'tests/Feature/Settings/SecurityTest.php',
             )->removeSectionMarkers('2fa');
@@ -197,6 +198,7 @@ return Chisel::script(__DIR__)
                 $paths['security'],
                 $paths['auth_types'],
                 'app/Listeners/SendSecuritySettingsChangedNotification.php',
+                'app/Listeners/SignOutOtherSessions.php',
                 'tests/Feature/SecuritySettingsNotificationTest.php',
                 'tests/Feature/Settings/SecurityTest.php',
             )->removeSection('2fa');
@@ -233,6 +235,7 @@ return Chisel::script(__DIR__)
                 $paths['login'],
                 $paths['confirm_password'],
                 'app/Listeners/SendSecuritySettingsChangedNotification.php',
+                'app/Listeners/SignOutOtherSessions.php',
                 'tests/Feature/SecuritySettingsNotificationTest.php',
             )->removeSectionMarkers('passkeys');
         },
@@ -258,6 +261,7 @@ return Chisel::script(__DIR__)
                 $paths['login'],
                 $paths['confirm_password'],
                 'app/Listeners/SendSecuritySettingsChangedNotification.php',
+                'app/Listeners/SignOutOtherSessions.php',
                 'tests/Feature/SecuritySettingsNotificationTest.php',
             )->removeSection('passkeys');
 
@@ -266,7 +270,6 @@ return Chisel::script(__DIR__)
             $c->files(...[
                 ...$paths['passkey_files'],
                 'app/Http/Responses/PasskeyLoginResponse.php',
-                'app/Listeners/SignOutOtherSessions.php',
                 'tests/Feature/SignOutOtherSessionsTest.php',
                 'database/migrations/2024_01_01_000000_create_passkeys_table.php',
             ])->delete();
@@ -285,6 +288,7 @@ return Chisel::script(__DIR__)
 
             $c->files(
                 'app/Listeners/SendSecuritySettingsChangedNotification.php',
+                'app/Listeners/SignOutOtherSessions.php',
                 'app/Notifications/SecuritySettingsChanged.php',
                 'tests/Feature/SecuritySettingsNotificationTest.php',
             )->delete();
