@@ -136,6 +136,7 @@ return Chisel::script(__DIR__)
                 'config/fortify.php',
                 $paths['profile'],
                 'app/Providers/FortifyServiceProvider.php',
+                'app/Actions/Fortify/ResetUserPassword.php',
                 'app/Http/Controllers/Settings/ProfileController.php',
                 'tests/Feature/Settings/ProfileUpdateTest.php',
             )->removeSectionMarkers('email-verification');
@@ -149,6 +150,7 @@ return Chisel::script(__DIR__)
                 'config/fortify.php',
                 'app/Providers/FortifyServiceProvider.php',
                 $paths['profile'],
+                'app/Actions/Fortify/ResetUserPassword.php',
                 'app/Http/Controllers/Settings/ProfileController.php',
                 'tests/Feature/Settings/ProfileUpdateTest.php',
             )->removeSection('email-verification');
@@ -206,6 +208,7 @@ return Chisel::script(__DIR__)
             $c->files(...[
                 $paths['two_factor_challenge'],
                 ...$paths['two_factor_files'],
+                'app/Http/Middleware/RejectOutdatedTwoFactorLogin.php',
                 'database/migrations/2025_08_14_170933_add_two_factor_columns_to_users_table.php',
                 'tests/Feature/Auth/TwoFactorChallengeTest.php',
             ])->delete();
@@ -219,6 +222,7 @@ return Chisel::script(__DIR__)
                 'config/fortify.php',
                 'app/Providers/FortifyServiceProvider.php',
                 'app/Http/Controllers/Settings/SecurityController.php',
+                'app/Actions/Fortify/ResetUserPassword.php',
                 'routes/settings.php',
                 'tests/Feature/Auth/AuthenticationTest.php',
                 'tests/Feature/Settings/SecurityTest.php',
@@ -242,6 +246,7 @@ return Chisel::script(__DIR__)
                 'config/fortify.php',
                 'app/Providers/FortifyServiceProvider.php',
                 'app/Http/Controllers/Settings/SecurityController.php',
+                'app/Actions/Fortify/ResetUserPassword.php',
                 'routes/settings.php',
                 'tests/Feature/Auth/AuthenticationTest.php',
                 'tests/Feature/Settings/SecurityTest.php',
@@ -259,6 +264,7 @@ return Chisel::script(__DIR__)
             $c->files(...[
                 ...$paths['passkey_files'],
                 'app/Http/Responses/PasskeyLoginResponse.php',
+                'app/Listeners/SignOutOtherSessions.php',
                 'database/migrations/2024_01_01_000000_create_passkeys_table.php',
             ])->delete();
         },

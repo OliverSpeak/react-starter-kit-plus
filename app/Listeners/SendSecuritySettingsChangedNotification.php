@@ -8,6 +8,7 @@ use App\Notifications\SecuritySettingsChanged;
 use Laravel\Fortify\Events\RecoveryCodesGenerated;
 use Laravel\Fortify\Events\TwoFactorAuthenticationConfirmed;
 use Laravel\Fortify\Events\TwoFactorAuthenticationDisabled;
+use Laravel\Fortify\Events\TwoFactorAuthenticationEnabled;
 /* @end-chisel-2fa */
 /* @chisel-passkeys */
 use Laravel\Passkeys\Events\PasskeyDeleted;
@@ -39,6 +40,17 @@ class SendSecuritySettingsChangedNotification
     public function handleTwoFactorAuthenticationConfirmed(TwoFactorAuthenticationConfirmed $event): void
     {
         $this->notify($event->user, __('Two-factor authentication was turned on for your account.'));
+    }
+
+    public function handleTwoFactorAuthenticationEnabled(TwoFactorAuthenticationEnabled $event): void
+    {
+        // Also sent for a new setup, which is emailed once it's confirmed. If it already is, the authenticator was
+        // replaced.
+        if ($event->user->two_factor_confirmed_at === null) {
+            return;
+        }
+
+        $this->notify($event->user, __('Two-factor authentication was set up again for your account. The previous authenticator app and recovery codes no longer work.'));
     }
 
     public function handleTwoFactorAuthenticationDisabled(TwoFactorAuthenticationDisabled $event): void

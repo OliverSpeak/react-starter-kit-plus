@@ -19,7 +19,8 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->encryptCookies(except: ['appearance', 'sidebar_state']);
 
-        $middleware->trustHosts();
+        // Links in emails use the request's host, so a trusted subdomain could receive password reset tokens.
+        $middleware->trustHosts(subdomains: false);
 
         $middleware->authenticateSessions();
 

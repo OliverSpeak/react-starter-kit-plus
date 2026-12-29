@@ -7,16 +7,25 @@ namespace App\Providers;
 use App\Actions\Fortify\CreateNewUser;
 /* @end-chisel-registration */
 use App\Actions\Fortify\ResetUserPassword;
+/* @chisel-2fa */
+use App\Http\Middleware\RejectOutdatedTwoFactorLogin;
+/* @end-chisel-2fa */
 use App\Http\Responses\LogoutResponse;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+/* @chisel-2fa */
+use Illuminate\Support\Facades\Event;
+/* @end-chisel-2fa */
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 use Inertia\Inertia;
 use Laravel\Fortify\Contracts\LogoutResponse as LogoutResponseContract;
+/* @chisel-2fa */
+use Laravel\Fortify\Events\TwoFactorAuthenticationChallenged;
+/* @end-chisel-2fa */
 use Laravel\Fortify\Features;
 use Laravel\Fortify\Fortify;
 use Laravel\Fortify\LoginRateLimiter;
@@ -39,7 +48,10 @@ class FortifyServiceProvider extends ServiceProvider
         $this->configureActions();
         $this->configureViews();
         $this->configureRateLimiting();
-        $this->app->booted(fn () => $this->throttleGuestAccountForms());
+        /* @chisel-2fa */
+        Event::listen(TwoFactorAuthenticationChallenged::class, RejectOutdatedTwoFactorLogin::remember(...));
+        /* @end-chisel-2fa */
+        $this->app->booted(fn () => $this->protectFortifyRoutes());
     }
 
     /**
@@ -144,10 +156,10 @@ class FortifyServiceProvider extends ServiceProvider
     }
 
     /**
-     * Throttle the guest forms Fortify registers without a limiter, so bots cannot create accounts or send reset
-     * mail in bulk. Fortify names its routes after adding them, so the name lookups are refreshed first.
+     * Add the middleware Fortify's own routes lack. Fortify names its routes after adding them, so the name lookups
+     * are refreshed first.
      */
-    private function throttleGuestAccountForms(): void
+    private function protectFortifyRoutes(): void
     {
         $routes = Route::getRoutes();
         $routes->refreshNameLookups();
@@ -156,5 +168,17 @@ class FortifyServiceProvider extends ServiceProvider
         $routes->getByName('register.store')?->middleware('throttle:register');
         /* @end-chisel-registration */
         $routes->getByName('password.email')?->middleware('throttle:password-reset-link');
+
+        /* @chisel-2fa */
+        $routes->getByName('two-factor.login.store')?->middleware(RejectOutdatedTwoFactorLogin::class);
+        /* @end-chisel-2fa */
+
+        /* @chisel-email-verification */
+        // Otherwise someone could register with another person's address and leave themselves a way in for when its
+        // owner claims the account.
+        foreach (['passkey.registration-options', 'passkey.store', 'two-factor.enable', 'two-factor.confirm'] as $name) {
+            $routes->getByName($name)?->middleware('verified');
+        }
+        /* @end-chisel-email-verification */
     }
 }

@@ -29,7 +29,9 @@ Use one of the two build branches for your own projects.
 The app:
 
 - Production passwords need 15+ characters and can't be in a known leak, with no character rules
-- Password changes and resets sign out other sessions
+- Password changes and resets sign out other sessions, and cancel logins still waiting for a two-factor code
+- Removing a passkey signs out other sessions (with the default `database` session driver)
+- Passkeys and two-factor authentication can't be added until the email is verified, and a password reset removes the passkeys of an unverified account (when email verification is installed)
 - A password change regenerates the session ID
 - Changing the email now requires the current password, notifies the old address and verifies the new one (when email verification is installed)
 - The `appearance` cookie is now validated
@@ -43,6 +45,7 @@ The app:
 - Sessions are encrypted by default
 - Inertia history is encrypted and cleared on logout and account deletion
 - The account is emailed when a passkey, two-factor authentication or recovery codes change
+- In production, links in emails always use `APP_URL`
 
 The tooling:
 
@@ -58,7 +61,7 @@ The tooling:
 Check these before deploying:
 
 - **Proxies:** behind a proxy or load balancer other than Laravel Cloud, Forge or Vapor, set `TRUSTED_PROXIES`. Otherwise all visitors share one rate limit (10 new accounts an hour, for example)
-- **Domain:** `APP_URL` must match the domain users visit, or requests get a 400
+- **Domain:** `APP_URL` must match the domain users visit, or requests get a 400. Subdomains count as different domains, so redirect `www.` in your web server. To serve several domains instead, list them all in `trustHosts` in `bootstrap/app.php` and remove `URL::useOrigin` from `AppServiceProvider`, which sends every link and redirect to `APP_URL`
 - **HSTS:** browsers will require HTTPS on the domain and all its subdomains for two years
 - **External scripts, popups and payments:** third-party assets, popup sign-ins, and Apple Pay or Google Pay buttons are blocked until you relax `SetSecurityHeaders`
 

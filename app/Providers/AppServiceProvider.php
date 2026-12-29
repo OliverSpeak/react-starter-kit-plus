@@ -41,6 +41,10 @@ class AppServiceProvider extends ServiceProvider
 
         URL::forceHttps(app()->isProduction());
 
+        if (app()->isProduction()) {
+            URL::useOrigin(config()->string('app.url'));
+        }
+
         Vite::useAggressivePrefetching();
 
         DB::prohibitDestructiveCommands(
