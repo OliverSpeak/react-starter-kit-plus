@@ -17,7 +17,7 @@ on:
           - main-i18n
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: installed-branches-${{ github.event_name == 'workflow_dispatch' && inputs.source_branch || github.ref_name }}
@@ -28,8 +28,13 @@ env:
   LARAVEL_INSTALLER_DEFER_HOOKS: 'true'
 
 jobs:
+  # Runs code from freshly resolved dependencies, so it must never hold a token that can write.
   chisel:
     runs-on: ubuntu-latest
+    outputs:
+      source: ${{ steps.branches.outputs.source }}
+      target: ${{ steps.branches.outputs.target }}
+      sha: ${{ steps.commit.outputs.sha }}
 
     steps:
       - name: Resolve branches
@@ -61,7 +66,11 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ steps.branches.outputs.source }}
-          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Record source commit
+        id: commit
+        run: echo "sha=$(git rev-parse HEAD)" >> "${GITHUB_OUTPUT}"
 
       - name: Setup PHP
         uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # v2
@@ -99,11 +108,9 @@ jobs:
       - name: Check installed branch
         run: composer ci:check
 
-      - name: Commit and push installed branch
+      - name: Bundle installed branch
         env:
-          SOURCE_BRANCH: ${{ steps.branches.outputs.source }}
-          SOURCE_SHA: ${{ github.sha }}
-          TARGET_BRANCH: ${{ steps.branches.outputs.target }}
+          SOURCE_SHA: ${{ steps.commit.outputs.sha }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -115,8 +122,49 @@ jobs:
           rm -f composer.lock package-lock.json
 
           git add -A
+          git update-ref refs/heads/installed "$(git commit-tree "$(git write-tree)" -p "$SOURCE_SHA" -m "installed")"
+          git bundle create "${RUNNER_TEMP}/installed.bundle" refs/heads/installed "^${SOURCE_SHA}"
 
-          tree="$(git write-tree)"
+      - name: Upload installed branch
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: installed-branch
+          path: ${{ runner.temp }}/installed.bundle
+          if-no-files-found: error
+          retention-days: 1
+
+  # Holds the write token, so it only commits the files built above and never runs or checks them out.
+  push:
+    needs: chisel
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout source commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.chisel.outputs.sha }}
+          fetch-depth: 0
+
+      - name: Download installed branch
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: installed-branch
+          path: ${{ runner.temp }}
+
+      - name: Commit and push installed branch
+        env:
+          SOURCE_BRANCH: ${{ needs.chisel.outputs.source }}
+          SOURCE_SHA: ${{ needs.chisel.outputs.sha }}
+          TARGET_BRANCH: ${{ needs.chisel.outputs.target }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git -c transfer.fsckObjects=true fetch --no-tags "${RUNNER_TEMP}/installed.bundle" refs/heads/installed
+
+          tree="$(git rev-parse "FETCH_HEAD^{tree}")"
           previous="$(git rev-parse --verify --quiet "refs/remotes/origin/${TARGET_BRANCH}" || true)"
 
           if [ -n "$previous" ] && [ "$(git rev-parse "${previous}^{tree}")" = "$tree" ]; then
@@ -126,7 +174,7 @@ jobs:
 
           # Every build starts again from the source branch, so commit it on top of the previous build. Otherwise git
           # can't tell which build a fork last merged, and conflicts over changes the fork already has.
-          commit="$(git commit-tree "$tree" ${previous:+-p "$previous"} -p HEAD \
+          commit="$(git commit-tree "$tree" ${previous:+-p "$previous"} -p "$SOURCE_SHA" \
             -m "chore: build installed branch" \
             -m "Chisel (all features), Rector, and Pint applied to ${SOURCE_BRANCH}@${SOURCE_SHA}.")"
 
