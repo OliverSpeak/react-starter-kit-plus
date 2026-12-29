@@ -38,6 +38,7 @@ On a source branch (`main`, `main-i18n`, or a branch from them: `chisel.php` exi
 | `composer build:check` | What CI runs: Chisel with every feature, Rector, Pint, then `composer ci:check` on the result |
 
 - `composer build:check` is the check that counts. It runs in a throwaway git worktree, because Chisel deletes and rewrites files, and includes uncommitted changes. Set `BUILD_CHECK_KEEP=1` to keep the worktree for a look after a failure. Run it before pushing.
+- CI also checks builds with features left out (`reduced-features.yml`). To check one here, set the features to keep: `CHISEL_ALL_FEATURES_ANSWERS='{"auth_features":["registration","2fa"]}' composer build:check`.
 - `composer test`, `composer ci:check` and `composer types:check` fail on a source branch for the reasons above. `composer fix` refuses to run there.
 
 On a build branch, or in the worktree `composer build:check` keeps:

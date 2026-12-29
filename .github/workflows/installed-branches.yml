@@ -116,7 +116,7 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
           # Build branches are consumer-facing; keep these workflows on source branches only.
-          git rm -f --ignore-unmatch .github/workflows/installed-branches.yml .github/workflows/main-i18n-merge.yml
+          git rm -f --ignore-unmatch .github/workflows/installed-branches.yml .github/workflows/main-i18n-merge.yml .github/workflows/reduced-features.yml
 
           # Source branches don't track lock files; don't commit generated ones.
           rm -f composer.lock package-lock.json

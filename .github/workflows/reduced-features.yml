@@ -1,0 +1,78 @@
+name: reduced features
+# Checks that a project still passes when it leaves a feature out. The other workflows only build with every feature.
+# Source repo only: the build workflow removes this file from the build branches, which can't choose features.
+
+on:
+  push:
+    branches:
+      - main
+      - main-i18n
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: reduced-features-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Chisel runs in its own step below, not from Composer's post-update hook.
+  LARAVEL_INSTALLER_DEFER_HOOKS: 'true'
+
+jobs:
+  check:
+    name: without ${{ matrix.without }}
+    runs-on: ubuntu-latest
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - without: email-verification
+            answers: '{"auth_features":["registration","2fa","passkeys","password-confirmation"]}'
+          - without: registration
+            answers: '{"auth_features":["email-verification","2fa","passkeys","password-confirmation"]}'
+          - without: 2fa
+            answers: '{"auth_features":["email-verification","registration","passkeys","password-confirmation"]}'
+          - without: passkeys
+            answers: '{"auth_features":["email-verification","registration","2fa","password-confirmation"]}'
+          - without: password-confirmation
+            answers: '{"auth_features":["email-verification","registration","2fa","passkeys"]}'
+          - without: any feature
+            answers: '{"auth_features":[]}'
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # v2
+        with:
+          php-version: '8.5'
+          tools: composer:v2
+          coverage: none
+
+      - name: Setup Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+
+      - name: Setup Application
+        run: composer setup
+        env:
+          # Advisories are for the audit step in tests.yml to report; this job only checks the features.
+          COMPOSER_POLICY_ADVISORIES_BLOCK: '0'
+
+      - name: Install the remaining features, then apply Rector and Pint
+        run: |
+          php artisan install:features --no-interaction --answers="$ANSWERS"
+          vendor/bin/rector process --ansi
+          composer lint
+        env:
+          ANSWERS: ${{ matrix.answers }}
+
+      - name: Run CI Checks
+        run: composer ci:check
