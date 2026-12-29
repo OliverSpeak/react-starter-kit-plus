@@ -131,4 +131,11 @@ class SecuritySettingsNotificationTest extends TestCase
         $this->assertStringNotContainsString('<script>alert(1)</script>', $html);
         $this->assertSame(route('security.edit'), $mail->actionUrl);
     }
+
+    public function test_user_supplied_text_cannot_add_links_to_the_mail()
+    {
+        $html = (string) (new SecuritySettingsChanged('A passkey named "[Laptop](https://evil.example)" was added to your account.'))->toMail(User::factory()->create())->render();
+
+        $this->assertStringNotContainsString('href="https://evil.example', $html);
+    }
 }

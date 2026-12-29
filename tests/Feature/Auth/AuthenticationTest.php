@@ -164,4 +164,13 @@ class AuthenticationTest extends TestCase
             return $page;
         });
     }
+
+    public function test_the_login_page_clears_browser_history()
+    {
+        $this->get(route('login'))->assertInertia(function (Assert $page) {
+            $this->assertTrue($page->toArray()['clearHistory'] ?? false);
+
+            return $page;
+        });
+    }
 }

@@ -52,6 +52,20 @@ class PasswordResetTest extends TestCase
         Notification::assertNothingSent();
     }
 
+    public function test_password_resets_are_rate_limited_per_address()
+    {
+        RateLimiter::increment(md5('password-reset127.0.0.1'), amount: 10);
+
+        $this->post(route('password.update'))->assertTooManyRequests();
+    }
+
+    public function test_requests_that_have_only_started_count_towards_a_limit()
+    {
+        RateLimiter::increment(md5('password-reset127.0.0.1').':started', amount: 10);
+
+        $this->post(route('password.update'))->assertTooManyRequests();
+    }
+
     public function test_reset_password_screen_can_be_rendered()
     {
         Notification::fake();

@@ -89,4 +89,12 @@ class SecurityHeadersTest extends TestCase
 
         $this->assertStringContainsString("object-src 'none'", $policy);
     }
+
+    public function test_the_health_page_has_the_policy_too()
+    {
+        $response = $this->get('/up');
+
+        $response->assertOk();
+        $this->assertStringContainsString("script-src 'self' 'nonce-", (string) $response->headers->get('Content-Security-Policy'));
+    }
 }

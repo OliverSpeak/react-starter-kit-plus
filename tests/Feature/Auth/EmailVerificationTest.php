@@ -131,6 +131,27 @@ class EmailVerificationTest extends TestCase
         $this->assertTrue($user->refresh()->hasVerifiedEmail());
     }
 
+    public function test_a_link_for_the_old_email_does_not_verify_a_new_one()
+    {
+        $user = User::factory()->unverified()->create();
+        User::query()->whereKey($user->id)->update(['email' => 'new@example.com']);
+
+        $this->assertFalse($user->markEmailAsVerified());
+        $this->assertFalse($user->refresh()->hasVerifiedEmail());
+    }
+
+    public function test_changing_the_email_discards_a_verification_that_finished_meanwhile()
+    {
+        $user = User::factory()->unverified()->create();
+        User::query()->whereKey($user->id)->update(['email_verified_at' => now()]);
+
+        $this->actingAs($user)
+            ->patch(route('profile.update'), ['name' => $user->name, 'email' => 'new@example.com', 'current_password' => 'password'])
+            ->assertSessionHasNoErrors();
+
+        $this->assertFalse($user->refresh()->hasVerifiedEmail());
+    }
+
     public function test_sign_in_methods_cannot_be_added_until_the_email_is_verified()
     {
         $this->actingAs(User::factory()->unverified()->create())->withSession(['auth.password_confirmed_at' => time()]);

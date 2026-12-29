@@ -182,6 +182,7 @@ return Chisel::script(__DIR__)
                 'app/Listeners/SendSecuritySettingsChangedNotification.php',
                 'app/Listeners/SignOutOtherSessions.php',
                 'tests/Feature/SecuritySettingsNotificationTest.php',
+                'tests/Feature/SignOutOtherSessionsTest.php',
                 'tests/Feature/Settings/SecurityTest.php',
             )->removeSectionMarkers('2fa');
         },
@@ -202,6 +203,7 @@ return Chisel::script(__DIR__)
                 'app/Listeners/SendSecuritySettingsChangedNotification.php',
                 'app/Listeners/SignOutOtherSessions.php',
                 'tests/Feature/SecuritySettingsNotificationTest.php',
+                'tests/Feature/SignOutOtherSessionsTest.php',
                 'tests/Feature/Settings/SecurityTest.php',
             )->removeSection('2fa');
 
@@ -239,6 +241,7 @@ return Chisel::script(__DIR__)
                 'app/Listeners/SendSecuritySettingsChangedNotification.php',
                 'app/Listeners/SignOutOtherSessions.php',
                 'tests/Feature/SecuritySettingsNotificationTest.php',
+                'tests/Feature/SignOutOtherSessionsTest.php',
             )->removeSectionMarkers('passkeys');
         },
         else: function (Chisel $c) use ($paths) {
@@ -265,6 +268,7 @@ return Chisel::script(__DIR__)
                 'app/Listeners/SendSecuritySettingsChangedNotification.php',
                 'app/Listeners/SignOutOtherSessions.php',
                 'tests/Feature/SecuritySettingsNotificationTest.php',
+                'tests/Feature/SignOutOtherSessionsTest.php',
             )->removeSection('passkeys');
 
             chiselRemoveNpmPackages($c, '@laravel/passkeys');
@@ -272,7 +276,6 @@ return Chisel::script(__DIR__)
             $c->files(...[
                 ...$paths['passkey_files'],
                 'app/Http/Responses/PasskeyLoginResponse.php',
-                'tests/Feature/SignOutOtherSessionsTest.php',
                 'database/migrations/2024_01_01_000000_create_passkeys_table.php',
             ])->delete();
         },
@@ -293,6 +296,7 @@ return Chisel::script(__DIR__)
                 'app/Listeners/SignOutOtherSessions.php',
                 'app/Notifications/SecuritySettingsChanged.php',
                 'tests/Feature/SecuritySettingsNotificationTest.php',
+                'tests/Feature/SignOutOtherSessionsTest.php',
             )->delete();
         },
     )
