@@ -50,7 +50,7 @@ The app:
 The tooling:
 
 - Every `.env.*` file except `.env.example` is gitignored
-- Composer skips releases less than a day old
+- Composer and npm skip releases less than a day old. npm needs version 11.10 or later for this (Node 24 has it); older versions ignore the setting
 - Tests fail on any HTTP request or process that isn't faked
 - `Sleep` is faked
 - Tests refuse to start unless the database is in-memory or has "test" as a separate word in its name, so a cached config or an exported `DB_*` variable can't point `RefreshDatabase` at real data
