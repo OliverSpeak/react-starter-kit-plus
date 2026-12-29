@@ -42,6 +42,7 @@ The app:
 - Login is limited to 5 tries a minute for each account from one address, and 20 a minute for each address in total. Nothing limits an account across all addresses, because that would let anyone lock its owner out
 - Every form that asks for the current password shares one limit of 6 tries a minute per user. Add `throttle:current-password` to any new one
 - Registration, reset-link requests and password resets are limited per address. Mistakes on the registration form don't count towards the hourly limit on new accounts
+- Rate limits also hold for requests sent at the same moment, except the hourly limit on new accounts, which can only count an account once it exists
 - Sessions are encrypted by default
 - Inertia history is encrypted and cleared on logout and account deletion
 - The account is emailed when a passkey, two-factor authentication or recovery codes change
