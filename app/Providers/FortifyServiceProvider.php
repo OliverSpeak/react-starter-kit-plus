@@ -147,6 +147,10 @@ class FortifyServiceProvider extends ServiceProvider
             return Limit::perMinute(5)->by($request->ip());
         });
 
+        RateLimiter::for('password-reset', function (Request $request) {
+            return Limit::perMinute(10)->by($request->ip());
+        });
+
         /* @chisel-passkeys */
         RateLimiter::for('passkeys', function (Request $request) {
             return Limit::perMinute(10)->by(
@@ -169,6 +173,7 @@ class FortifyServiceProvider extends ServiceProvider
         $routes->getByName('register.store')?->middleware('throttle:register');
         /* @end-chisel-registration */
         $routes->getByName('password.email')?->middleware('throttle:password-reset-link');
+        $routes->getByName('password.update')?->middleware('throttle:password-reset');
 
         /* @chisel-2fa */
         $routes->getByName('two-factor.login.store')?->middleware(RejectOutdatedTwoFactorLogin::class);
