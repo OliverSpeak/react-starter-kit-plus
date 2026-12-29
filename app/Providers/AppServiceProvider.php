@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Mail\Markdown;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\URL;
@@ -44,6 +45,9 @@ class AppServiceProvider extends ServiceProvider
         if (app()->isProduction()) {
             URL::useOrigin(config()->string('app.url'));
         }
+
+        // Without this, a passkey name or other user text in an email can add links to it.
+        Markdown::withSecuredEncoding();
 
         Vite::useAggressivePrefetching();
 

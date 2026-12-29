@@ -46,7 +46,7 @@ The app:
 - Sessions are encrypted by default
 - Inertia history is encrypted, and cleared on logout, on account deletion and by the login page
 - The account is emailed when a passkey, two-factor authentication or recovery codes change
-- In production, links in emails always use `APP_URL`
+- In production, links in emails always use `APP_URL`. Text from users can't add links to an email, though Markdown such as bold still works
 
 The tooling:
 
