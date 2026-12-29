@@ -44,7 +44,7 @@ The app:
 - Registration, reset-link requests and password resets are limited per address. Mistakes on the registration form don't count towards the hourly limit on new accounts
 - Rate limits also hold for requests sent at the same moment, except the hourly limit on new accounts, which can only count an account once it exists
 - Sessions are encrypted by default
-- Inertia history is encrypted and cleared on logout and account deletion
+- Inertia history is encrypted, and cleared on logout, on account deletion and by the login page
 - The account is emailed when a passkey, two-factor authentication or recovery codes change
 - In production, links in emails always use `APP_URL`
 
