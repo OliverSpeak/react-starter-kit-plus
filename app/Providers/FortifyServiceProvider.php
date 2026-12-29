@@ -120,6 +120,7 @@ class FortifyServiceProvider extends ServiceProvider
         RateLimiter::for('login', function (Request $request) {
             return [
                 // Keyed by the account, not the text typed: some databases match an email spelled in several ways.
+                // Adding the address stops anyone locking the owner out.
                 Limit::perMinute(5)->by(app(LoginRateLimiter::class)->throttleKeyFor($request)),
                 Limit::perMinute(20)->by('ip|'.$request->ip()),
             ];
