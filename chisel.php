@@ -223,6 +223,7 @@ return Chisel::script(__DIR__)
                 'app/Providers/FortifyServiceProvider.php',
                 'app/Http/Controllers/Settings/SecurityController.php',
                 'app/Actions/Fortify/ResetUserPassword.php',
+                'tests/Feature/Auth/EmailVerificationTest.php',
                 'routes/settings.php',
                 'tests/Feature/Auth/AuthenticationTest.php',
                 'tests/Feature/Settings/SecurityTest.php',
@@ -247,6 +248,7 @@ return Chisel::script(__DIR__)
                 'app/Providers/FortifyServiceProvider.php',
                 'app/Http/Controllers/Settings/SecurityController.php',
                 'app/Actions/Fortify/ResetUserPassword.php',
+                'tests/Feature/Auth/EmailVerificationTest.php',
                 'routes/settings.php',
                 'tests/Feature/Auth/AuthenticationTest.php',
                 'tests/Feature/Settings/SecurityTest.php',
@@ -265,6 +267,7 @@ return Chisel::script(__DIR__)
                 ...$paths['passkey_files'],
                 'app/Http/Responses/PasskeyLoginResponse.php',
                 'app/Listeners/SignOutOtherSessions.php',
+                'tests/Feature/SignOutOtherSessionsTest.php',
                 'database/migrations/2024_01_01_000000_create_passkeys_table.php',
             ])->delete();
         },

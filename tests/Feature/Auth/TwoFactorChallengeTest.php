@@ -46,4 +46,25 @@ class TwoFactorChallengeTest extends TestCase
                 ->component('auth/two-factor-challenge'),
             );
     }
+
+    public function test_a_login_waiting_for_its_code_ends_when_the_password_changes(): void
+    {
+        $user = User::factory()->withTwoFactor()->create();
+        $this->post(route('login'), ['email' => $user->email, 'password' => 'password'])->assertRedirect(route('two-factor.login'));
+
+        $user->update(['password' => 'a-new-password']);
+        $this->post(route('two-factor.login.store'), ['recovery_code' => $user->recoveryCodes()[0]]);
+
+        $this->assertGuest();
+    }
+
+    public function test_a_login_can_be_finished_with_a_recovery_code(): void
+    {
+        $user = User::factory()->withTwoFactor()->create();
+        $this->post(route('login'), ['email' => $user->email, 'password' => 'password']);
+
+        $this->post(route('two-factor.login.store'), ['recovery_code' => $user->recoveryCodes()[0]]);
+
+        $this->assertAuthenticatedAs($user);
+    }
 }

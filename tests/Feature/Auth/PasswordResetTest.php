@@ -121,6 +121,20 @@ class PasswordResetTest extends TestCase
         $response->assertBadRequest();
     }
 
+    public function test_subdomains_of_the_app_url_are_refused_outside_local()
+    {
+        $this->app['env'] = 'production';
+
+        try {
+            $response = $this->get(str_replace('://', '://attacker.', route('password.request')));
+        } finally {
+            $this->app['env'] = 'testing';
+            Request::setTrustedHosts([]);
+        }
+
+        $response->assertBadRequest();
+    }
+
     public function test_app_url_host_is_served_outside_local()
     {
         $this->app['env'] = 'production';

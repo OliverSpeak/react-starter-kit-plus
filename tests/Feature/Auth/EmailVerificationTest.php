@@ -5,7 +5,12 @@ namespace Tests\Feature\Auth;
 use App\Models\User;
 use Illuminate\Auth\Events\Verified;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Routing\Route as RoutingRoute;
 use Illuminate\Support\Facades\Event;
+/* @chisel-passkeys */
+use Illuminate\Support\Facades\Password;
+/* @end-chisel-passkeys */
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\URL;
 use Laravel\Fortify\Features;
 use Tests\TestCase;
@@ -125,4 +130,34 @@ class EmailVerificationTest extends TestCase
         Event::assertNotDispatched(Verified::class);
         $this->assertTrue($user->refresh()->hasVerifiedEmail());
     }
+
+    public function test_sign_in_methods_cannot_be_added_until_the_email_is_verified()
+    {
+        $this->actingAs(User::factory()->unverified()->create())->withSession(['auth.password_confirmed_at' => time()]);
+
+        $allowed = collect(Route::getRoutes()->getRoutes())
+            ->filter(fn (RoutingRoute $route): bool => $route->named('passkey.registration-options', 'passkey.store', 'two-factor.enable', 'two-factor.confirm'))
+            ->reject(fn (RoutingRoute $route): bool => $this->call($route->methods()[0], $route->uri())->isRedirect(route('verification.notice')))
+            ->map(fn (RoutingRoute $route): string => $route->uri());
+
+        $this->assertSame([], $allowed->values()->all());
+    }
+
+    /* @chisel-passkeys */
+    public function test_a_password_reset_removes_passkeys_only_from_an_unverified_account()
+    {
+        foreach ([[User::factory()->unverified()->create(), 0], [User::factory()->create(), 1]] as [$user, $remaining]) {
+            $user->passkeys()->create(['name' => 'Laptop', 'credential_id' => "cred-{$user->id}", 'credential' => ['id' => "cred-{$user->id}"]]);
+
+            $this->post(route('password.update'), [
+                'token' => Password::createToken($user),
+                'email' => $user->email,
+                'password' => 'a-new-password',
+                'password_confirmation' => 'a-new-password',
+            ])->assertSessionHasNoErrors();
+
+            $this->assertSame($remaining, $user->passkeys()->count());
+        }
+    }
+    /* @end-chisel-passkeys */
 }

@@ -87,6 +87,23 @@ class SecuritySettingsNotificationTest extends TestCase
         );
     }
 
+    public function test_replacing_the_authenticator_emails_the_account()
+    {
+        Notification::fake();
+        $user = User::factory()->withTwoFactor()->create();
+
+        $this->actingAs($user)
+            ->withSession(['auth.password_confirmed_at' => time()])
+            ->post(route('two-factor.enable'), ['force' => true])
+            ->assertSessionHasNoErrors();
+
+        Notification::assertSentTo(
+            $user,
+            SecuritySettingsChanged::class,
+            fn (SecuritySettingsChanged $notification): bool => str_starts_with($notification->description, 'Two-factor authentication was set up again'),
+        );
+    }
+
     public function test_abandoning_two_factor_setup_does_not_email_the_account()
     {
         Notification::fake();
