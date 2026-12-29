@@ -8,6 +8,7 @@ use App\Http\Requests\Settings\TwoFactorAuthenticationRequest;
 use App\Models\User;
 use Illuminate\Container\Attributes\CurrentUser;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\Password as PasswordBroker;
 use Illuminate\Validation\Rules\Password;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -66,6 +67,8 @@ class SecurityController extends Controller
         $user->update([
             'password' => $request->password,
         ]);
+
+        PasswordBroker::deleteToken($user);
 
         $request->session()->regenerate();
 

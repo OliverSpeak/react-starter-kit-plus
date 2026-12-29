@@ -29,7 +29,7 @@ Use one of the two build branches for your own projects.
 The app:
 
 - Production passwords need 15+ characters and can't be in a known leak, with no character rules
-- Password changes and resets sign out other sessions, and cancel logins still waiting for a two-factor code
+- Password changes and resets sign out other sessions, and cancel unused reset links and logins still waiting for a two-factor code
 - Removing a passkey signs out other sessions (with the default `database` session driver)
 - Passkeys and two-factor authentication can't be added until the email is verified, and a password reset removes the passkeys of an unverified account (when email verification is installed)
 - A password change regenerates the session ID
